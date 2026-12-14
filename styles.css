@@ -805,3 +805,5 @@ body {
 .gasolinera-card { grid-template-columns: minmax(0, 1fr) 112px; }
 .col-precio { width: 112px; }
 .btn-navegar { padding: 0.45rem 1rem; }
+
+.btn-navegar { padding: 0.38rem 0.7rem; }
