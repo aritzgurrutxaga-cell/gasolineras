@@ -382,15 +382,15 @@ function pintarResultados() {
 
   const preciosValidos = filtradas.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
   const precioMin = Math.min(...preciosValidos);
-  const precioMedio = preciosValidos.reduce((a, b) => a + b, 0) / preciosValidos.length;
+  const precioMax = Math.max(...preciosValidos);
 
   resultados.innerHTML = filtradas.map(g => {
     const esMasBarata = g[colPrecio] === precioMin;
     const precioGrande = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + " €"
       : "N/A";
-    const ahorro = esMasBarata && precioMedio > precioMin
-      ? ((precioMedio - precioMin) * 50).toFixed(2).replace(".", ",")
+    const ahorro = esMasBarata && precioMax > precioMin
+      ? ((precioMax - precioMin) * 50).toFixed(2).replace(".", ",")
       : null;
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`
@@ -411,7 +411,7 @@ function pintarResultados() {
           <h3>${escapeHtml(g["Rótulo"] || "")}${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(distancia)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu batez bestekoaren aldean` : `Ahorras ${ahorro} € en 50 L frente a la media de la zona`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en 50 L`}</p>` : ""}
         </div>
         <div class="col-precio">
           <div class="precio-grande">${precioGrande}</div>
