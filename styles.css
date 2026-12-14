@@ -732,3 +732,5 @@ body {
 
 .cabecera-resultados { flex-wrap: wrap; }
 #titulo-resultados { flex: 1 1 100%; }
+
+.gasolinera-card h3 { white-space: normal; overflow: visible; text-overflow: clip; }
