@@ -723,8 +723,9 @@ window.addEventListener('appinstalled', () => {
 // Registro del Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       .then(registration => {
+        registration.update();
         console.log('ServiceWorker registrado con éxito:', registration.scope);
       })
       .catch(err => {
