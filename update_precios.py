@@ -154,6 +154,14 @@ def main():
         datos, fecha = descargar_respaldo()  # si esto también falla, que falle el workflow
         fuente = "Gasolina hoy (respaldo)"
 
+    # Solo los campos que usa la web: el JSON pasa de ~13 MB a ~2 MB
+    campos = [
+        "IDEESS", "Rótulo", "Dirección", "Municipio", "Provincia", "Horario",
+        "Latitud", "Longitud (WGS84)", "Precio Gasoleo A", "Precio Gasolina 95 E5",
+        "Precio Gasolina 98 E5", "Precio Gasoleo Premium",
+    ]
+    datos = [{c: g.get(c, "") for c in campos} for g in datos]
+
     payload = {"fecha_descarga": fecha, "fuente": fuente, "datos": datos}
     with open(FICHERO_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
