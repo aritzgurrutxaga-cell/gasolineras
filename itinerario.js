@@ -324,6 +324,12 @@ function pintarResultadosRuta() {
     desvio: String(desvioKm)
   });
   history.replaceState(null, "", location.pathname + "?" + params.toString());
+  try {
+    localStorage.setItem("ultima_ruta_gasolineras", JSON.stringify({
+      origen: ultimaRuta.origenNombre, destino: ultimaRuta.destinoNombre,
+      combustible: tipoCombustible, desvio: desvioKm
+    }));
+  } catch (e) { /* silenciado */ }
 
   const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
   const precioMin = lista.length
@@ -415,6 +421,17 @@ async function cargarDatosRuta() {
     municipios = [...new Set(datos.map(g => String(g["Municipio"] || "")).filter(Boolean))].sort();
 
     const params = new URLSearchParams(location.search);
+    if (!params.get("origen") || !params.get("destino")) {
+      try {
+        const guardada = JSON.parse(localStorage.getItem("ultima_ruta_gasolineras") || "null");
+        if (guardada && guardada.origen && guardada.destino) {
+          params.set("origen", guardada.origen);
+          params.set("destino", guardada.destino);
+          params.set("combustible", guardada.combustible === "G95" ? "g95" : "diesel");
+          params.set("desvio", String(guardada.desvio || 2));
+        }
+      } catch (e) { /* silenciado */ }
+    }
     if (params.get("origen") && params.get("destino")) {
       inputOrigen.value = params.get("origen");
       inputDestino.value = params.get("destino");
