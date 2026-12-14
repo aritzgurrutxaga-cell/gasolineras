@@ -20,7 +20,9 @@ const TRAD = {
     ubicacion_no_disponible: "Ezin izan da kokapena lortu. Bilatu udalerria eskuz.",
     pwa_desc: "Instalatu aplikazioa esperientzia hobea izateko.",
     pwa_desc_ios: "Ukitu Partekatu ikonoa eta hautatu 'Gehitu hasierako pantailan' aplikazioa instalatzeko.",
-    pwa_btn: "Instalatu"
+    pwa_btn: "Instalatu",
+    tab_cerca: "⛽ Nire inguruan",
+    tab_itinerario: "🛣️ Ibilbidea"
   },
   es: {
     subtitulo: "Compara precios en tiempo real y ahorra en cada repostaje.",
@@ -43,7 +45,9 @@ const TRAD = {
     ubicacion_no_disponible: "No se ha podido obtener la ubicación. Busca el municipio manualmente.",
     pwa_desc: "Instala la aplicación para una mejor experiencia.",
     pwa_desc_ios: "Toca el icono de Compartir y selecciona Añadir a la pantalla de inicio para instalar la app.",
-    pwa_btn: "Instalar"
+    pwa_btn: "Instalar",
+    tab_cerca: "⛽ Cerca de mí",
+    tab_itinerario: "🛣️ Itinerario"
   }
 };
 
@@ -150,6 +154,10 @@ function aplicarIdioma() {
   btnEu.classList.toggle("active", lang === "eu");
   btnEs.classList.toggle("active", lang === "es");
 
+  const tabCerca = document.getElementById("tab-cerca");
+  const tabItinerario = document.getElementById("tab-itinerario");
+  if (tabCerca) tabCerca.textContent = t().tab_cerca;
+  if (tabItinerario) tabItinerario.textContent = t().tab_itinerario;
   subtitulo.textContent = t().subtitulo;
   btnUbicacionText.textContent = t().btn_inicio;
   btnUbicacionSub.textContent = t().btn_inicio_sub;
