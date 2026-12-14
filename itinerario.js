@@ -352,7 +352,7 @@ function pintarResultadosRuta() {
       ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€` : "N/A";
     const esMasBarata = g[colPrecio] === precioMin;
     const ahorro = Number.isFinite(g[colPrecio]) && precioMax > g[colPrecio]
-      ? ((precioMax - g[colPrecio]) * 50).toFixed(2).replace(".", ",")
+      ? ((precioMax - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
       : null;
     const detalle = t().desde_salida
       .replace("{km}", Math.round(g.kmEnRuta))
@@ -369,7 +369,7 @@ function pintarResultadosRuta() {
           <h3><span class="nombre-gas">${escapeHtml(esMasBarata && (g["Rótulo"] || "").length > 18 ? (g["Rótulo"] || "").slice(0, 17) + "…" : (g["Rótulo"] || ""))}</span>${esMasBarata ? ` <span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}</h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(detalle)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en 50 L`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `60 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en un depósito`}</p>` : ""}
         </div>
         <div class="col-precio">
           <div class="precio-grande">${precioGrande}</div>
