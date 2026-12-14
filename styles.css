@@ -796,3 +796,8 @@ body {
   padding: 0.4rem 0.85rem;
 }
 .btn-navegar:hover { background: #fee2e2; color: #b91c1c; }
+
+.btn-navegar { justify-content: center; text-align: center; }
+.col-precio { align-items: center; }
+.col-precio .badge-barata { align-self: center; }
+.precio-grande { text-align: center; }
