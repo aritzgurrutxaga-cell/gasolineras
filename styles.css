@@ -659,3 +659,42 @@ body {
   text-align: center;
   overflow: hidden;
 }
+
+/* --- MAPA DE ITINERARIO --- */
+.mapa-ruta {
+  height: 380px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
+  margin-bottom: 1rem;
+  z-index: 0;
+  font-family: 'Poppins', sans-serif;
+}
+
+.marcador-precio {
+  background: transparent;
+  border: none;
+}
+
+.marcador-precio span {
+  display: inline-block;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  transform: translateX(-50%);
+}
+
+.marcador-precio.destacada span {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  font-size: 0.8rem;
+  padding: 3px 10px;
+}

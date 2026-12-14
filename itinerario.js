@@ -245,6 +245,62 @@ function gasolinerasEnRuta() {
   });
 }
 
+let mapa = null;
+let capaRuta = null;
+
+function iconoPrecio(precio, destacada) {
+  return L.divIcon({
+    className: "marcador-precio" + (destacada ? " destacada" : ""),
+    html: `<span>${precio}</span>`,
+    iconSize: null,
+    iconAnchor: [24, 14]
+  });
+}
+
+function pintarMapa(lista, precioMin, colPrecio) {
+  const contenedor = $("mapa-ruta");
+  if (typeof L === "undefined") { contenedor.classList.add("hidden"); return; }
+  contenedor.classList.remove("hidden");
+
+  if (!mapa) {
+    mapa = L.map("mapa-ruta", { scrollWheelZoom: false });
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      maxZoom: 19
+    }).addTo(mapa);
+  }
+  if (capaRuta) capaRuta.remove();
+  capaRuta = L.layerGroup().addTo(mapa);
+
+  const puntos = ultimaRuta.puntos;
+  const linea = L.polyline(puntos.map(p => [p.lat, p.lon]), {
+    color: "#ef4444", weight: 5, opacity: 0.85, lineJoin: "round"
+  }).addTo(capaRuta);
+  L.polyline(puntos.map(p => [p.lat, p.lon]), {
+    color: "#ffffff", weight: 9, opacity: 0.35, lineJoin: "round"
+  }).addTo(capaRuta).bringToBack();
+
+  const inicio = puntos[0], fin = puntos[puntos.length - 1];
+  L.circleMarker([inicio.lat, inicio.lon], {
+    radius: 8, color: "#ffffff", weight: 3, fillColor: "#0f172a", fillOpacity: 1
+  }).addTo(capaRuta).bindTooltip(escapeHtml(ultimaRuta.origenNombre || ""), { direction: "top" });
+  L.circleMarker([fin.lat, fin.lon], {
+    radius: 8, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
+  }).addTo(capaRuta).bindTooltip(escapeHtml(ultimaRuta.destinoNombre || ""), { direction: "top" });
+
+  lista.slice(0, 30).forEach(g => {
+    const precio = Number.isFinite(g[colPrecio])
+      ? g[colPrecio].toFixed(3).replace(".", ",") + "€" : "—";
+    const esMasBarata = g[colPrecio] === precioMin;
+    L.marker([g.lat_num, g.lon_num], { icon: iconoPrecio(precio, esMasBarata), zIndexOffset: esMasBarata ? 1000 : 0 })
+      .addTo(capaRuta)
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>`);
+  });
+
+  mapa.fitBounds(linea.getBounds(), { padding: [30, 30] });
+  setTimeout(() => mapa.invalidateSize(), 50);
+}
+
 function formatoDuracion(seg) {
   const h = Math.floor(seg / 3600);
   const m = Math.round((seg % 3600) / 60);
@@ -261,13 +317,17 @@ function pintarResultadosRuta() {
     .replace("{n}", lista.length);
   resumenRuta.classList.remove("hidden");
 
+  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
+  const precioMin = lista.length
+    ? Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity))
+    : Infinity;
+
+  pintarMapa(lista, precioMin, colPrecio);
+
   if (!lista.length) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
     return;
   }
-
-  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
-  const precioMin = Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity));
 
   resultadosRuta.innerHTML = lista.slice(0, 50).map(g => {
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
@@ -318,6 +378,8 @@ async function buscarRuta() {
     const origen = obtenerCoordenadasMunicipio(muniOrigen);
     const destino = obtenerCoordenadasMunicipio(muniDestino);
     ultimaRuta = await obtenerRuta(origen, destino);
+    ultimaRuta.origenNombre = muniOrigen;
+    ultimaRuta.destinoNombre = muniDestino;
     pintarResultadosRuta();
   } catch (e) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_ruta)}</div>`;
