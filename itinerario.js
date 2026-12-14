@@ -366,7 +366,7 @@ function pintarResultadosRuta() {
     return `
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
-          <h3><span class="nombre-gas">${escapeHtml(esMasBarata && (g["Rótulo"] || "").length > 24 ? (g["Rótulo"] || "").slice(0, 23) + "…" : (g["Rótulo"] || ""))}</span>${esMasBarata ? ` <span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}</h3>
+          <h3><span class="nombre-gas">${escapeHtml(esMasBarata && (g["Rótulo"] || "").length > 18 ? (g["Rótulo"] || "").slice(0, 17) + "…" : (g["Rótulo"] || ""))}</span>${esMasBarata ? ` <span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}</h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(detalle)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en 50 L`}</p>` : ""}
