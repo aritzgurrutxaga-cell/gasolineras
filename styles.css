@@ -815,3 +815,9 @@ body {
 .col-precio .badge-barata { align-self: flex-end; }
 .precio-grande { text-align: right; }
 .btn-navegar { align-self: flex-end; }
+
+.gasolinera-card { align-items: stretch; }
+.col-precio { align-items: center; justify-content: space-between; height: 100%; }
+.col-precio .badge-barata { align-self: center; }
+.precio-grande { text-align: center; font-size: 1.35rem; }
+.btn-navegar { align-self: center; }
