@@ -17,7 +17,10 @@ const TRAD_RUTA = {
     resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
     desde_salida: "📍 Irteeratik {km} km-ra · {d} km-ko desbideratzea",
     navegar: "Nabigatu",
-    mas_barata: "Merkeena"
+    mas_barata: "Merkeena",
+    pie_telegram: "🔔 Telegram alertak",
+    pie_precios: "Prezioak udalerrika",
+    pie_privacidad: "Pribatutasuna eta cookieak"
   },
   es: {
     tab_cerca: "⛽ Cerca de mí",
@@ -37,7 +40,10 @@ const TRAD_RUTA = {
     resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
     desde_salida: "📍 A {km} km de la salida · desvío de {d} km",
     navegar: "Navegar",
-    mas_barata: "La más barata"
+    mas_barata: "La más barata",
+    pie_telegram: "🔔 Alertas en Telegram",
+    pie_precios: "Precios por municipio",
+    pie_privacidad: "Privacidad y cookies"
   }
 };
 
@@ -117,6 +123,9 @@ function aplicarIdioma() {
   btnEs.classList.toggle("active", lang === "es");
   $("tab-cerca").textContent = t().tab_cerca;
   $("tab-itinerario").textContent = t().tab_itinerario;
+  $("pie-telegram").textContent = t().pie_telegram;
+  $("pie-precios").textContent = t().pie_precios;
+  $("pie-privacidad").textContent = t().pie_privacidad;
   $("subtitulo-itinerario").textContent = t().subtitulo;
   $("label-origen").textContent = t().origen;
   $("label-destino").textContent = t().destino;

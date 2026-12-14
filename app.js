@@ -22,7 +22,10 @@ const TRAD = {
     pwa_desc_ios: "Ukitu Partekatu ikonoa eta hautatu 'Gehitu hasierako pantailan' aplikazioa instalatzeko.",
     pwa_btn: "Instalatu",
     tab_cerca: "⛽ Nire inguruan",
-    tab_itinerario: "🛣️ Ibilbidea"
+    tab_itinerario: "🛣️ Ibilbidea",
+    pie_telegram: "🔔 Telegram alertak",
+    pie_precios: "Prezioak udalerrika",
+    pie_privacidad: "Pribatutasuna eta cookieak"
   },
   es: {
     subtitulo: "Compara precios en tiempo real y ahorra en cada repostaje.",
@@ -47,7 +50,10 @@ const TRAD = {
     pwa_desc_ios: "Toca el icono de Compartir y selecciona Añadir a la pantalla de inicio para instalar la app.",
     pwa_btn: "Instalar",
     tab_cerca: "⛽ Cerca de mí",
-    tab_itinerario: "🛣️ Itinerario"
+    tab_itinerario: "🛣️ Itinerario",
+    pie_telegram: "🔔 Alertas en Telegram",
+    pie_precios: "Precios por municipio",
+    pie_privacidad: "Privacidad y cookies"
   }
 };
 
@@ -158,6 +164,12 @@ function aplicarIdioma() {
   const tabItinerario = document.getElementById("tab-itinerario");
   if (tabCerca) tabCerca.textContent = t().tab_cerca;
   if (tabItinerario) tabItinerario.textContent = t().tab_itinerario;
+  const pieTelegram = document.getElementById("pie-telegram");
+  const piePrecios = document.getElementById("pie-precios");
+  const piePrivacidad = document.getElementById("pie-privacidad");
+  if (pieTelegram) pieTelegram.textContent = t().pie_telegram;
+  if (piePrecios) piePrecios.textContent = t().pie_precios;
+  if (piePrivacidad) piePrivacidad.textContent = t().pie_privacidad;
   subtitulo.textContent = t().subtitulo;
   btnUbicacionText.textContent = t().btn_inicio;
   btnUbicacionSub.textContent = t().btn_inicio_sub;
