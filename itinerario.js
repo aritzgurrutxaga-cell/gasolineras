@@ -316,7 +316,6 @@ function pintarResultadosRuta() {
     .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
     .replace("{n}", lista.length);
   resumenRuta.classList.remove("hidden");
-  $("btn-compartir").classList.remove("hidden");
   const params = new URLSearchParams({
     origen: ultimaRuta.origenNombre || "",
     destino: ultimaRuta.destinoNombre || "",
@@ -503,17 +502,3 @@ document.querySelectorAll(".desvio-btn").forEach(btn => {
 document.addEventListener("click", e => {
   if (!e.target.closest(".autocomplete")) ocultarSugerencias();
 });
-
-$("btn-compartir").addEventListener("click", async () => {
-  const texto = lang === "eu"
-    ? `⛽ ${ultimaRuta.origenNombre} → ${ultimaRuta.destinoNombre}: gasolindegi merkeenak bidean`
-    : `⛽ ${ultimaRuta.origenNombre} → ${ultimaRuta.destinoNombre}: las gasolineras más baratas por el camino`;
-  if (navigator.share) {
-    try { await navigator.share({ title: "gasolina.eus", text: texto, url: location.href }); } catch (e) { /* cancelado */ }
-  } else {
-    window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + location.href), "_blank");
-  }
-});
-
-aplicarIdioma();
-cargarDatosRuta();
