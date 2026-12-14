@@ -729,3 +729,6 @@ body {
   .precio-grande { font-size: 1.25rem; }
   .gasolinera-card h3 { font-size: 0.98rem; }
 }
+
+.cabecera-resultados { flex-wrap: wrap; }
+#titulo-resultados { flex: 1 1 100%; }
