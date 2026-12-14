@@ -753,3 +753,6 @@ body {
 .precio-grande { font-size: 1.18rem; }
 
 .badge-barata { margin-left: auto; }
+
+.nombre-gas { flex: 1 1 auto; }
+.badge-barata { margin-left: 0; }
