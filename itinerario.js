@@ -316,6 +316,14 @@ function pintarResultadosRuta() {
     .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
     .replace("{n}", lista.length);
   resumenRuta.classList.remove("hidden");
+  $("btn-compartir").classList.remove("hidden");
+  const params = new URLSearchParams({
+    origen: ultimaRuta.origenNombre || "",
+    destino: ultimaRuta.destinoNombre || "",
+    combustible: tipoCombustible === "Diésel" ? "diesel" : "g95",
+    desvio: String(desvioKm)
+  });
+  history.replaceState(null, "", location.pathname + "?" + params.toString());
 
   const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
   const precioMin = lista.length
@@ -405,6 +413,23 @@ async function cargarDatosRuta() {
       precio_g95_num: normalizarNumero(g["Precio Gasolina 95 E5"])
     }));
     municipios = [...new Set(datos.map(g => String(g["Municipio"] || "")).filter(Boolean))].sort();
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("origen") && params.get("destino")) {
+      inputOrigen.value = params.get("origen");
+      inputDestino.value = params.get("destino");
+      if (params.get("combustible") === "g95") tipoCombustible = "G95";
+      if (params.get("combustible") === "diesel") tipoCombustible = "Diésel";
+      document.querySelectorAll(".fuel-btn").forEach(b =>
+        b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
+      const desvio = Number(params.get("desvio"));
+      if ([1, 2, 5].includes(desvio)) {
+        desvioKm = desvio;
+        document.querySelectorAll(".desvio-btn").forEach(b =>
+          b.classList.toggle("active", Number(b.dataset.desvio) === desvioKm));
+      }
+      buscarRuta();
+    }
   } catch (e) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_con)}</div>`;
   }
@@ -460,6 +485,17 @@ document.querySelectorAll(".desvio-btn").forEach(btn => {
 
 document.addEventListener("click", e => {
   if (!e.target.closest(".autocomplete")) ocultarSugerencias();
+});
+
+$("btn-compartir").addEventListener("click", async () => {
+  const texto = lang === "eu"
+    ? `⛽ ${ultimaRuta.origenNombre} → ${ultimaRuta.destinoNombre}: gasolindegi merkeenak bidean`
+    : `⛽ ${ultimaRuta.origenNombre} → ${ultimaRuta.destinoNombre}: las gasolineras más baratas por el camino`;
+  if (navigator.share) {
+    try { await navigator.share({ title: "gasolina.eus", text: texto, url: location.href }); } catch (e) { /* cancelado */ }
+  } else {
+    window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + location.href), "_blank");
+  }
 });
 
 aplicarIdioma();
