@@ -780,3 +780,10 @@ body {
 .btn-navegar:hover { background: #f8fafc; color: #334155; }
 
 .btn-navegar { width: auto; padding: 0 1.1rem; border-width: 1.5px; align-self: flex-end; }
+
+.btn-navegar {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  background: transparent; border: none; padding: 0.25rem 0;
+  color: #94a3b8; font-size: 0.82rem; font-weight: 600; min-height: 0;
+}
+.btn-navegar:hover { background: transparent; color: #ef4444; }

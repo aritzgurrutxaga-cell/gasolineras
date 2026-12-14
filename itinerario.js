@@ -294,7 +294,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
     const esMasBarata = g[colPrecio] === precioMin;
     L.marker([g.lat_num, g.lon_num], { icon: iconoPrecio(precio, esMasBarata), zIndexOffset: esMasBarata ? 1000 : 0 })
       .addTo(capaRuta)
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>`);
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
   });
 
   mapa.fitBounds(linea.getBounds(), { padding: [30, 30] });
@@ -374,7 +374,7 @@ function pintarResultadosRuta() {
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}
           <div class="precio-grande">${precioGrande}</div>
-          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>
+          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>
         </div>
       </article>
     `;

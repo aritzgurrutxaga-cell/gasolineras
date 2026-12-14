@@ -65,7 +65,7 @@ def cabecera(titulo, descripcion, ruta):
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ef4444">
-<link rel="stylesheet" href="/styles.css?v=51">
+<link rel="stylesheet" href="/styles.css?v=52">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -108,7 +108,7 @@ def tarjeta(g, destacada=False, diesel_max=None):
 <div class="col-precio">
 {badge}
 <div class="precio-grande">{fmt(diesel)}</div>
-<a class="btn-navegar" href="https://www.google.com/maps/dir/?api=1&destination={lat},{lon}" target="_blank" rel="noopener noreferrer">Navegar</a>
+<a class="btn-navegar" href="https://www.google.com/maps/dir/?api=1&destination={lat},{lon}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Navegar</span></a>
 </div>
 </article>
 """
