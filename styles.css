@@ -738,3 +738,6 @@ body {
 .gasolinera-card h3 { display: flex; align-items: center; gap: 0.45rem; }
 .nombre-gas { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-barata { flex: 0 0 auto; }
+
+.gasolinera-card h3 { display: block; }
+.nombre-gas { overflow: visible; text-overflow: clip; white-space: normal; }
