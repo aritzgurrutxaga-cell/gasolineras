@@ -467,6 +467,18 @@ async function cargarDatosRuta() {
           b.classList.toggle("active", Number(b.dataset.desvio) === desvioKm));
       }
       buscarRuta();
+    } else if (!inputOrigen.value && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude } = pos.coords;
+        let mejor = null;
+        let mejorDist = Infinity;
+        for (const g of datos) {
+          if (Number.isNaN(g.lat_num) || Number.isNaN(g.lon_num)) continue;
+          const d = (g.lat_num - latitude) ** 2 + (g.lon_num - longitude) ** 2;
+          if (d < mejorDist) { mejorDist = d; mejor = g; }
+        }
+        if (mejor && !inputOrigen.value) inputOrigen.value = mejor["Municipio"] || "";
+      }, () => { /* sin ubicación, se deja vacío */ }, { timeout: 8000 });
     }
   } catch (e) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_con)}</div>`;
