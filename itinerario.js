@@ -1,0 +1,404 @@
+const TRAD_RUTA = {
+  eu: {
+    tab_cerca: "⛽ Nire inguruan",
+    tab_itinerario: "🛣️ Ibilbidea",
+    subtitulo: "Gasolindegi merkeenak bidean.",
+    origen: "Jatorria",
+    destino: "Helmuga",
+    placeholder: "Bilatu...",
+    btn_ruta: "🛣️ Bilatu bidean",
+    titulo_resultados: "Emaitzak",
+    cargando: "⏳ Ibilbidea kalkulatzen...",
+    elige_ambos: "Aukeratu jatorria eta helmuga zerrendatik.",
+    mismo_municipio: "Jatorria eta helmuga desberdinak izan behar dira.",
+    sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil. Handitu desbideratzea.",
+    error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
+    error_con: "Konexio errorea.",
+    resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
+    desde_salida: "📍 Irteeratik {km} km-ra · {d} km-ko desbideratzea",
+    navegar: "Nabigatu",
+    mas_barata: "Merkeena"
+  },
+  es: {
+    tab_cerca: "⛽ Cerca de mí",
+    tab_itinerario: "🛣️ Itinerario",
+    subtitulo: "Las gasolineras más baratas por el camino.",
+    origen: "Origen",
+    destino: "Destino",
+    placeholder: "Buscar...",
+    btn_ruta: "🛣️ Buscar por el camino",
+    titulo_resultados: "Resultados",
+    cargando: "⏳ Calculando la ruta...",
+    elige_ambos: "Elige origen y destino de la lista.",
+    mismo_municipio: "El origen y el destino deben ser distintos.",
+    sin_resultados: "No se han encontrado gasolineras cerca de la ruta. Amplía el desvío.",
+    error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
+    error_con: "Error de conexión.",
+    resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
+    desde_salida: "📍 A {km} km de la salida · desvío de {d} km",
+    navegar: "Navegar",
+    mas_barata: "La más barata"
+  }
+};
+
+let datos = [];
+let municipios = [];
+let lang = "es";
+let tipoCombustible = "Diésel";
+let desvioKm = 2;
+let ultimaRuta = null; // { puntos: [{lat, lon, km}], distanciaKm, duracionSeg, origen, destino }
+
+try {
+  const savedLang = localStorage.getItem("lang_gasolineras");
+  if (savedLang === "eu" || savedLang === "es") lang = savedLang;
+  tipoCombustible = localStorage.getItem("comb_gasolineras") || "Diésel";
+} catch (e) {
+  console.warn("El acceso a localStorage está restringido.");
+}
+
+const $ = id => document.getElementById(id);
+const btnEu = $("btn-eu"), btnEs = $("btn-es");
+const inputOrigen = $("input-origen"), inputDestino = $("input-destino");
+const sugOrigen = $("sugerencias-origen"), sugDestino = $("sugerencias-destino");
+const resultadosRuta = $("resultados-ruta"), resumenRuta = $("resumen-ruta");
+
+function t() { return TRAD_RUTA[lang]; }
+
+function escapeHtml(valor) {
+  if (valor == null) return "";
+  return String(valor)
+    .replace(/&/g, "&" + "amp;")
+    .replace(/</g, "&" + "lt;")
+    .replace(/>/g, "&" + "gt;")
+    .replace(/"/g, "&" + "quot;")
+    .replace(/'/g, "&" + "#39;");
+}
+
+function normalizarTexto(valor) {
+  return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+}
+
+function normalizarNumero(valor) {
+  if (valor === null || valor === undefined) return NaN;
+  const texto = String(valor).trim();
+  if (texto === "" || texto.toUpperCase() === "N/A" || texto === "-") return NaN;
+  const numero = Number(texto.replace(",", "."));
+  return Number.isFinite(numero) ? numero : NaN;
+}
+
+function calcularDistancia(lat1, lon1, lat2, lon2) {
+  const R = 6371.0;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const rLat1 = lat1 * Math.PI / 180;
+  const rLat2 = lat2 * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rLat1) * Math.cos(rLat2) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Distancia de un punto a un segmento de ruta, en km (aprox. equirectangular)
+function distanciaASegmento(lat, lon, a, b) {
+  const kx = 111.32 * Math.cos(lat * Math.PI / 180);
+  const ky = 110.57;
+  const px = lon * kx, py = lat * ky;
+  const ax = a.lon * kx, ay = a.lat * ky;
+  const bx = b.lon * kx, by = b.lat * ky;
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  let s = len2 === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / len2;
+  s = Math.max(0, Math.min(1, s));
+  const cx = ax + s * dx, cy = ay + s * dy;
+  return { distancia: Math.hypot(px - cx, py - cy), fraccion: s };
+}
+
+function aplicarIdioma() {
+  document.documentElement.lang = lang;
+  btnEu.classList.toggle("active", lang === "eu");
+  btnEs.classList.toggle("active", lang === "es");
+  $("tab-cerca").textContent = t().tab_cerca;
+  $("tab-itinerario").textContent = t().tab_itinerario;
+  $("subtitulo-itinerario").textContent = t().subtitulo;
+  $("label-origen").textContent = t().origen;
+  $("label-destino").textContent = t().destino;
+  inputOrigen.placeholder = t().placeholder;
+  inputDestino.placeholder = t().placeholder;
+  $("btn-ruta").textContent = t().btn_ruta;
+  $("titulo-resultados-ruta").textContent = t().titulo_resultados;
+  if (ultimaRuta) pintarResultadosRuta();
+}
+
+function guardarEstado() {
+  try {
+    localStorage.setItem("lang_gasolineras", lang);
+    localStorage.setItem("comb_gasolineras", tipoCombustible);
+  } catch (e) { /* silenciado */ }
+}
+
+function obtenerSugerencias(valor) {
+  const q = normalizarTexto(valor);
+  if (!q) return [];
+  return municipios.filter(m => normalizarTexto(m).startsWith(q)).slice(0, 8);
+}
+
+function pintarSugerencias(input, contenedor) {
+  const sugerencias = obtenerSugerencias(input.value);
+  if (!sugerencias.length) {
+    contenedor.classList.add("hidden");
+    contenedor.innerHTML = "";
+    return;
+  }
+  contenedor.innerHTML = sugerencias.map(m =>
+    `<div class="sugerencia-item" data-value="${escapeHtml(m)}">${escapeHtml(m)}</div>`
+  ).join("");
+  contenedor.classList.remove("hidden");
+}
+
+function ocultarSugerencias() {
+  [sugOrigen, sugDestino].forEach(c => { c.classList.add("hidden"); c.innerHTML = ""; });
+}
+
+function buscarMunicipioValido(valor) {
+  const q = normalizarTexto(valor);
+  if (!q) return null;
+  return municipios.find(m => normalizarTexto(m) === q)
+      || municipios.find(m => normalizarTexto(m).startsWith(q))
+      || null;
+}
+
+function obtenerCoordenadasMunicipio(municipio) {
+  const filas = datos.filter(g => String(g["Municipio"]) === String(municipio));
+  if (!filas.length) return null;
+  const lats = filas.map(g => g.lat_num).filter(v => !Number.isNaN(v));
+  const lons = filas.map(g => g.lon_num).filter(v => !Number.isNaN(v));
+  if (!lats.length || !lons.length) return null;
+  return {
+    lat: lats.reduce((a, b) => a + b, 0) / lats.length,
+    lon: lons.reduce((a, b) => a + b, 0) / lons.length
+  };
+}
+
+async function obtenerRuta(origen, destino) {
+  const url = "https://router.project-osrm.org/route/v1/driving/"
+    + origen.lon + "," + origen.lat + ";" + destino.lon + "," + destino.lat
+    + "?overview=full&geometries=geojson";
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("OSRM " + res.status);
+  const payload = await res.json();
+  if (!payload.routes || !payload.routes.length) throw new Error("Sin ruta");
+  const ruta = payload.routes[0];
+  const coords = ruta.geometry.coordinates; // [lon, lat]
+  const puntos = [];
+  let acumulado = 0;
+  for (let i = 0; i < coords.length; i++) {
+    const [lon, lat] = coords[i];
+    if (i > 0) {
+      const [lonAnt, latAnt] = coords[i - 1];
+      acumulado += calcularDistancia(latAnt, lonAnt, lat, lon);
+    }
+    puntos.push({ lat, lon, km: acumulado });
+  }
+  return { puntos, distanciaKm: ruta.distance / 1000, duracionSeg: ruta.duration };
+}
+
+function gasolinerasEnRuta() {
+  const puntos = ultimaRuta.puntos;
+  // Caja envolvente de la ruta ampliada con el desvío, para prefiltar
+  const margenLat = desvioKm / 110.57;
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  puntos.forEach(p => {
+    minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat);
+    minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon);
+  });
+  const margenLon = desvioKm / (111.32 * Math.cos(((minLat + maxLat) / 2) * Math.PI / 180));
+
+  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
+
+  const encontradas = [];
+  datos.forEach(g => {
+    if (Number.isNaN(g.lat_num) || Number.isNaN(g.lon_num)) return;
+    if (g.lat_num < minLat - margenLat || g.lat_num > maxLat + margenLat) return;
+    if (g.lon_num < minLon - margenLon || g.lon_num > maxLon + margenLon) return;
+
+    let mejor = Infinity, kmEnRuta = 0;
+    for (let i = 0; i < puntos.length - 1; i++) {
+      const a = puntos[i], b = puntos[i + 1];
+      // Salto rápido: si el segmento está lejos en latitud, no puede acercarse
+      if (Math.min(a.lat, b.lat) - margenLat > g.lat_num) continue;
+      if (Math.max(a.lat, b.lat) + margenLat < g.lat_num) continue;
+      const { distancia, fraccion } = distanciaASegmento(g.lat_num, g.lon_num, a, b);
+      if (distancia < mejor) {
+        mejor = distancia;
+        kmEnRuta = a.km + fraccion * (b.km - a.km);
+        if (mejor < 0.05) break;
+      }
+    }
+    if (mejor <= desvioKm) {
+      encontradas.push({ ...g, desvio: mejor, kmEnRuta });
+    }
+  });
+
+  return encontradas.sort((a, b) => {
+    const pa = Number.isFinite(a[colPrecio]) ? a[colPrecio] : Number.POSITIVE_INFINITY;
+    const pb = Number.isFinite(b[colPrecio]) ? b[colPrecio] : Number.POSITIVE_INFINITY;
+    if (pa !== pb) return pa - pb;
+    return a.desvio - b.desvio;
+  });
+}
+
+function formatoDuracion(seg) {
+  const h = Math.floor(seg / 3600);
+  const m = Math.round((seg % 3600) / 60);
+  return h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
+}
+
+function pintarResultadosRuta() {
+  guardarEstado();
+  const lista = gasolinerasEnRuta();
+
+  resumenRuta.textContent = t().resumen
+    .replace("{km}", Math.round(ultimaRuta.distanciaKm))
+    .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
+    .replace("{n}", lista.length);
+  resumenRuta.classList.remove("hidden");
+
+  if (!lista.length) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
+    return;
+  }
+
+  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
+  const precioMin = Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity));
+
+  resultadosRuta.innerHTML = lista.slice(0, 50).map(g => {
+    const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
+      ? `${escapeHtml(g["Precio Gasoleo A"])}€` : "N/A";
+    const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
+      ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€` : "N/A";
+    const esMasBarata = g[colPrecio] === precioMin;
+    const detalle = t().desde_salida
+      .replace("{km}", Math.round(g.kmEnRuta))
+      .replace("{d}", g.desvio.toFixed(1).replace(".", ","));
+    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
+
+    return `
+      <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
+        <div>
+          <h3>${escapeHtml(g["Rótulo"] || "")} - ${escapeHtml(g["Municipio"] || "")}${esMasBarata ? ` <span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}</h3>
+          <p>⛽ <b>Diesel:</b> ${diesel} | <b>G95:</b> ${g95}</p>
+          <p class="distancia">${escapeHtml(detalle)}</p>
+        </div>
+        <div>
+          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function buscarRuta() {
+  const muniOrigen = buscarMunicipioValido(inputOrigen.value);
+  const muniDestino = buscarMunicipioValido(inputDestino.value);
+
+  if (!muniOrigen || !muniDestino) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().elige_ambos)}</div>`;
+    return;
+  }
+  if (muniOrigen === muniDestino) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().mismo_municipio)}</div>`;
+    return;
+  }
+
+  inputOrigen.value = muniOrigen;
+  inputDestino.value = muniDestino;
+  ocultarSugerencias();
+  resumenRuta.classList.add("hidden");
+  resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().cargando)}</div>`;
+
+  try {
+    const origen = obtenerCoordenadasMunicipio(muniOrigen);
+    const destino = obtenerCoordenadasMunicipio(muniDestino);
+    ultimaRuta = await obtenerRuta(origen, destino);
+    pintarResultadosRuta();
+  } catch (e) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_ruta)}</div>`;
+  }
+}
+
+async function cargarDatosRuta() {
+  try {
+    const res = await fetch("./precios_gasolineras.json?v=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("No se encuentra precios_gasolineras.json");
+    const payload = await res.json();
+    let lista = [];
+    if (Array.isArray(payload)) lista = payload;
+    else if (payload && Array.isArray(payload.datos)) lista = payload.datos;
+    else if (payload && Array.isArray(payload.ListaEESSPrecio)) lista = payload.ListaEESSPrecio;
+    else throw new Error("Formato JSON no reconocido");
+
+    datos = lista.map(g => ({
+      ...g,
+      lat_num: normalizarNumero(g["Latitud"]),
+      lon_num: normalizarNumero(g["Longitud (WGS84)"]),
+      precio_diesel_num: normalizarNumero(g["Precio Gasoleo A"]),
+      precio_g95_num: normalizarNumero(g["Precio Gasolina 95 E5"])
+    }));
+    municipios = [...new Set(datos.map(g => String(g["Municipio"] || "")).filter(Boolean))].sort();
+  } catch (e) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_con)}</div>`;
+  }
+}
+
+btnEu.addEventListener("click", () => { lang = "eu"; aplicarIdioma(); guardarEstado(); });
+btnEs.addEventListener("click", () => { lang = "es"; aplicarIdioma(); guardarEstado(); });
+
+inputOrigen.addEventListener("input", () => pintarSugerencias(inputOrigen, sugOrigen));
+inputDestino.addEventListener("input", () => pintarSugerencias(inputDestino, sugDestino));
+
+[[sugOrigen, inputOrigen], [sugDestino, inputDestino]].forEach(([contenedor, input]) => {
+  contenedor.addEventListener("click", e => {
+    const item = e.target.closest(".sugerencia-item");
+    if (!item) return;
+    input.value = item.dataset.value;
+    ocultarSugerencias();
+  });
+});
+
+$("btn-intercambiar").addEventListener("click", () => {
+  const tmp = inputOrigen.value;
+  inputOrigen.value = inputDestino.value;
+  inputDestino.value = tmp;
+  ocultarSugerencias();
+});
+
+$("btn-ruta").addEventListener("click", buscarRuta);
+[inputOrigen, inputDestino].forEach(input => {
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); buscarRuta(); }
+  });
+});
+
+document.querySelectorAll(".fuel-btn").forEach(btn => {
+  btn.classList.toggle("active", btn.dataset.fuel === tipoCombustible);
+  btn.addEventListener("click", () => {
+    tipoCombustible = btn.dataset.fuel;
+    document.querySelectorAll(".fuel-btn").forEach(b =>
+      b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
+    if (ultimaRuta) pintarResultadosRuta(); else guardarEstado();
+  });
+});
+
+document.querySelectorAll(".desvio-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    desvioKm = Number(btn.dataset.desvio);
+    document.querySelectorAll(".desvio-btn").forEach(b =>
+      b.classList.toggle("active", Number(b.dataset.desvio) === desvioKm));
+    if (ultimaRuta) pintarResultadosRuta();
+  });
+});
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".autocomplete")) ocultarSugerencias();
+});
+
+aplicarIdioma();
+cargarDatosRuta();

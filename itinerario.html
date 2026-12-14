@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-adsense-account" content="ca-pub-4561237649685966">
+
+  <title>gasolina.eus · Itinerario</title>
+  <meta name="description" content="Planifica tu ruta y encuentra las gasolineras más baratas por el camino.">
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ef4444">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="stylesheet" href="styles.css?v=32">
+
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
+</head>
+
+<body>
+  <main class="app">
+
+    <div class="header-top">
+      <div class="language-selector">
+        <button id="btn-eu" class="lang" type="button">EU</button>
+        <button id="btn-es" class="lang active" type="button">ES</button>
+      </div>
+
+      <a href="https://twitter.com/Gasolinaeus" target="_blank" class="twitter-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <path d="M18.244 2H21.5l-7.19 8.22L22 22h-6.88l-5.38-6.99L3.5 22H.24l7.69-8.79L2 2h7.05l4.86 6.41L18.244 2zm-1.21 18h1.8L7.1 4h-1.9l11.834 16z"/>
+        </svg>
+      </a>
+    </div>
+
+    <nav class="tabs">
+      <a id="tab-cerca" class="tab" href="./">⛽ Cerca de mí</a>
+      <a id="tab-itinerario" class="tab active" href="./itinerario.html">🛣️ Itinerario</a>
+    </nav>
+
+    <section class="screen">
+      <h1 class="titulo">gasolina<span>.eus</span></h1>
+      <p id="subtitulo-itinerario" class="subtitulo">Las gasolineras más baratas por el camino.</p>
+
+      <div class="zona-filtros">
+        <label id="label-origen" class="campo-label" for="input-origen">Origen</label>
+        <div class="autocomplete">
+          <input id="input-origen" class="select" type="search" autocomplete="off" placeholder="Buscar...">
+          <div id="sugerencias-origen" class="sugerencias hidden"></div>
+        </div>
+
+        <button id="btn-intercambiar" class="btn-intercambiar" type="button" aria-label="Intercambiar origen y destino">⇅</button>
+
+        <label id="label-destino" class="campo-label" for="input-destino">Destino</label>
+        <div class="autocomplete">
+          <input id="input-destino" class="select" type="search" autocomplete="off" placeholder="Buscar...">
+          <div id="sugerencias-destino" class="sugerencias hidden"></div>
+        </div>
+
+        <div class="filtros-grid">
+          <div class="radio-group">
+            <button class="fuel-btn active" type="button" data-fuel="Diésel">Diésel</button>
+            <button class="fuel-btn" type="button" data-fuel="G95">G95</button>
+          </div>
+          <div class="radio-group">
+            <button class="desvio-btn" type="button" data-desvio="1">≤1 km</button>
+            <button class="desvio-btn active" type="button" data-desvio="2">≤2 km</button>
+            <button class="desvio-btn" type="button" data-desvio="5">≤5 km</button>
+          </div>
+        </div>
+
+        <button id="btn-ruta" class="btn-principal compacto" type="button">🛣️ Buscar por el camino</button>
+      </div>
+
+      <div class="cabecera-resultados">
+        <span id="titulo-resultados-ruta">Resultados</span>
+      </div>
+
+      <div id="resumen-ruta" class="resumen-ruta hidden"></div>
+      <div id="resultados-ruta"></div>
+    </section>
+
+  </main>
+
+  <script src="itinerario.js?v=1"></script>
+</body>
+</html>
