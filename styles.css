@@ -823,3 +823,10 @@ body {
 .btn-navegar { align-self: center; }
 
 .badge-hueco { display: block; height: 1.35rem; }
+
+.campos-ruta { position: relative; display: flex; flex-direction: column; gap: 0.45rem; }
+.campos-ruta .autocomplete { margin-right: 3rem; }
+.btn-intercambiar {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; margin: 0;
+}
