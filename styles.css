@@ -744,3 +744,10 @@ body {
 
 .gasolinera-card h3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nombre-gas { white-space: nowrap; }
+
+.gasolinera-card { grid-template-columns: minmax(0, 1fr) 96px; }
+.col-precio { width: 96px; }
+.gasolinera-card h3 { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; overflow: visible; }
+.nombre-gas { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-barata { flex: 0 0 auto; font-size: 0.62rem; padding: 0.16rem 0.45rem; }
+.precio-grande { font-size: 1.18rem; }
