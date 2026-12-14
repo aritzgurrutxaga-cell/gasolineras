@@ -30,7 +30,7 @@ def texto_publicacion(datos):
             continue
         mejor = min(candidatas, key=lambda g: precio(g["Precio Gasoleo A"]))
         lineas.append(f"{etiqueta}: {mejor['Rótulo']} ({mejor['Municipio']}) {mejor['Precio Gasoleo A']} €")
-    lineas.append("Compara cerca de ti 👉 https://www.gasolina.eus")
+    lineas.append("Compara cerca de ti en nuestra web")
     return "\n".join(lineas)
 
 
