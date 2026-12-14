@@ -389,8 +389,8 @@ function pintarResultados() {
     const precioGrande = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + " €"
       : "N/A";
-    const ahorro = esMasBarata && precioMax > precioMin
-      ? ((precioMax - precioMin) * 50).toFixed(2).replace(".", ",")
+    const ahorro = Number.isFinite(g[colPrecio]) && precioMax > g[colPrecio]
+      ? ((precioMax - g[colPrecio]) * 50).toFixed(2).replace(".", ",")
       : null;
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`

@@ -334,6 +334,9 @@ function pintarResultadosRuta() {
   const precioMin = lista.length
     ? Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity))
     : Infinity;
+  const precioMax = lista.length
+    ? Math.max(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : -Infinity))
+    : -Infinity;
 
   pintarMapa(lista, precioMin, colPrecio);
 
@@ -348,6 +351,9 @@ function pintarResultadosRuta() {
     const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
       ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€` : "N/A";
     const esMasBarata = g[colPrecio] === precioMin;
+    const ahorro = Number.isFinite(g[colPrecio]) && precioMax > g[colPrecio]
+      ? ((precioMax - g[colPrecio]) * 50).toFixed(2).replace(".", ",")
+      : null;
     const detalle = t().desde_salida
       .replace("{km}", Math.round(g.kmEnRuta))
       .replace("{d}", g.desvio.toFixed(1).replace(".", ","));
@@ -359,6 +365,7 @@ function pintarResultadosRuta() {
           <h3>${escapeHtml(g["Rótulo"] || "")} - ${escapeHtml(g["Municipio"] || "")}${esMasBarata ? ` <span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}</h3>
           <p>⛽ <b>Diesel:</b> ${diesel} | <b>G95:</b> ${g95}</p>
           <p class="distancia">${escapeHtml(detalle)}</p>
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en 50 L`}</p>` : ""}
         </div>
         <div>
           <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>
