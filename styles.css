@@ -751,3 +751,5 @@ body {
 .nombre-gas { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-barata { flex: 0 0 auto; font-size: 0.62rem; padding: 0.16rem 0.45rem; }
 .precio-grande { font-size: 1.18rem; }
+
+.badge-barata { margin-left: auto; }
