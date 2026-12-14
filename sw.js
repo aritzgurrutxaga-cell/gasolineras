@@ -3,7 +3,7 @@ const ASSETS = [
   './',
   './index.html',
   './styles.css?v=49',
-  './app.js?v=33',
+  './app.js?v=34',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

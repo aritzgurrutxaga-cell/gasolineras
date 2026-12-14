@@ -369,7 +369,7 @@ function pintarResultadosRuta() {
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(detalle)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `60 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en un depósito`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `60 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € por repostaje`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : ""}
