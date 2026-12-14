@@ -558,6 +558,8 @@ function pintarChipsRuta() {
     chip.className = "chip-ruta";
     chip.textContent = o + " → " + d;
     chip.addEventListener("click", () => {
+      contenedor.querySelectorAll(".chip-ruta").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
       inputOrigen.value = o;
       inputDestino.value = d;
       buscarRuta();

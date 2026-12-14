@@ -837,3 +837,5 @@ body {
   border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
 .chip-ruta:hover { background: #fee2e2; }
+
+.chip-ruta.active { background: #ef4444; border-color: #ef4444; color: #ffffff; }
