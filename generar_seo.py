@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Genera páginas SEO por municipio y provincia desde precios_gasolineras.json."""
+import json
+import os
+import re
+import unicodedata
+from collections import defaultdict
+from datetime import datetime
+from html import escape
+
+PROVINCIAS = {
+    "BIZKAIA": "Bizkaia",
+    "GIPUZKOA": "Gipuzkoa",
+    "ARABA/ÁLAVA": "Araba",
+    "NAVARRA": "Navarra",
+    "CANTABRIA": "Cantabria",
+    "BURGOS": "Burgos",
+    "RIOJA (LA)": "La Rioja",
+}
+BASE = "https://www.gasolina.eus"
+
+
+def slug(texto):
+    texto = unicodedata.normalize("NFD", str(texto))
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", texto.lower()).strip("-")
+
+
+def precio(valor):
+    try:
+        return float(str(valor).replace(",", "."))
+    except (ValueError, AttributeError):
+        return None
+
+
+def fmt(valor):
+    return f"{valor:.3f}".replace(".", ",") + " €" if valor is not None else "—"
+
+
+def cabecera(titulo, descripcion, ruta):
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-4561237649685966">
+<title>{escape(titulo)}</title>
+<meta name="description" content="{escape(descripcion)}">
+<link rel="canonical" href="{BASE}{ruta}">
+<meta property="og:title" content="{escape(titulo)}">
+<meta property="og:description" content="{escape(descripcion)}">
+<meta property="og:type" content="website">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ef4444">
+<link rel="stylesheet" href="/styles.css?v=33">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
+</head>
+<body>
+<main class="app">
+<nav class="tabs">
+<a class="tab" href="/">⛽ Cerca de mí</a>
+<a class="tab" href="/itinerario.html">🛣️ Itinerario</a>
+</nav>
+<h1 class="titulo">gasolina<span>.eus</span></h1>
+"""
+
+
+PIE = """
+<footer class="pie">
+<p>Datos oficiales del Ministerio para la Transición Ecológica y el Reto Demográfico.</p>
+<a href="/privacidad.html">Privacidad y cookies</a>
+</footer>
+</main>
+</body>
+</html>
+"""
+
+
+def tarjeta(g, destacada=False):
+    diesel = precio(g.get("Precio Gasoleo A"))
+    g95 = precio(g.get("Precio Gasolina 95 E5"))
+    lat = str(g.get("Latitud", "")).replace(",", ".")
+    lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
+    badge = ' <span class="badge-barata">La más barata</span>' if destacada else ""
+    return f"""<article class="gasolinera-card{' destacada' if destacada else ''}">
+<div>
+<h3>{escape(g.get('Rótulo') or '')} - {escape(g.get('Municipio') or '')}{badge}</h3>
+<p>⛽ <b>Diesel:</b> {fmt(diesel)} | <b>G95:</b> {fmt(g95)}</p>
+<p class="distancia">{escape(g.get('Dirección') or '')} · {escape(g.get('Horario') or '')}</p>
+</div>
+<div><a class="btn-navegar" href="https://www.google.com/maps/dir/?api=1&destination={lat},{lon}" target="_blank" rel="noopener noreferrer">Navegar</a></div>
+</article>
+"""
+
+
+def main():
+    with open("precios_gasolineras.json", encoding="utf-8") as f:
+        payload = json.load(f)
+    datos = [g for g in payload.get("datos", []) if g.get("Provincia") in PROVINCIAS]
+    fecha = payload.get("fecha_descarga", "")[:10]
+    try:
+        fecha_txt = datetime.strptime(fecha, "%Y-%m-%d").strftime("%d/%m/%Y")
+    except ValueError:
+        fecha_txt = fecha
+
+    por_municipio = defaultdict(list)
+    por_provincia = defaultdict(list)
+    for g in datos:
+        por_municipio[(g["Provincia"], g["Municipio"])].append(g)
+        por_provincia[g["Provincia"]].append(g)
+
+    os.makedirs("precios", exist_ok=True)
+    urls = ["/", "/itinerario.html", "/precios/"]
+
+    # Páginas de municipio
+    enlaces_provincia = defaultdict(list)
+    for (prov, muni), lista in sorted(por_municipio.items()):
+        lista.sort(key=lambda g: precio(g.get("Precio Gasoleo A")) or 99)
+        nombre_prov = PROVINCIAS[prov]
+        ruta = f"/precios/{slug(nombre_prov)}/{slug(muni)}.html"
+        os.makedirs(f"precios/{slug(nombre_prov)}", exist_ok=True)
+        mas_barata = lista[0]
+        diesel_min = precio(mas_barata.get("Precio Gasoleo A"))
+        g95 = [precio(g.get("Precio Gasolina 95 E5")) for g in lista]
+        g95_min = min([v for v in g95 if v], default=None)
+        titulo = f"Gasolinera más barata en {muni} hoy | gasolina.eus"
+        desc = (f"Precios de diésel y gasolina 95 en {muni} ({nombre_prov}) actualizados el {fecha_txt}. "
+                f"Diésel desde {fmt(diesel_min)} y gasolina 95 desde {fmt(g95_min)} en {len(lista)} gasolineras.")
+        html = cabecera(titulo, desc, ruta)
+        html += f"""<section class="screen">
+<h2 style="text-align:center">Gasolineras en {escape(muni)} ({escape(nombre_prov)})</h2>
+<p class="subtitulo">Diésel desde {fmt(diesel_min)} · Gasolina 95 desde {fmt(g95_min)} · Actualizado el {fecha_txt}</p>
+"""
+        for i, g in enumerate(lista):
+            html += tarjeta(g, destacada=(i == 0))
+        html += f"""<p class="texto-centro">¿Vas de viaje? Mira las <a href="/itinerario.html">gasolineras más baratas por el camino</a> o busca <a href="/">cerca de ti</a>.</p>
+<p class="texto-centro"><a href="/precios/{slug(nombre_prov)}/">Todas las gasolineras de {escape(nombre_prov)}</a></p>
+</section>"""
+        html += PIE
+        with open(ruta.lstrip("/"), "w", encoding="utf-8") as f:
+            f.write(html)
+        urls.append(ruta)
+        enlaces_provincia[prov].append((muni, ruta, diesel_min))
+
+    # Páginas de provincia
+    for prov, lista in por_provincia.items():
+        nombre_prov = PROVINCIAS[prov]
+        ruta = f"/precios/{slug(nombre_prov)}/"
+        os.makedirs(ruta.strip("/"), exist_ok=True)
+        ordenadas = sorted(lista, key=lambda g: precio(g.get("Precio Gasoleo A")) or 99)[:20]
+        titulo = f"Gasolineras más baratas en {nombre_prov} hoy | gasolina.eus"
+        desc = f"Las 20 gasolineras con el diésel más barato de {nombre_prov}, actualizadas el {fecha_txt}, y precios por municipio."
+        html = cabecera(titulo, desc, ruta)
+        html += f"""<section class="screen">
+<h2 style="text-align:center">Gasolineras más baratas en {escape(nombre_prov)}</h2>
+<p class="subtitulo">Actualizado el {fecha_txt}</p>
+"""
+        for i, g in enumerate(ordenadas):
+            html += tarjeta(g, destacada=(i == 0))
+        html += '<div class="cabecera-resultados"><span>Precios por municipio</span></div><p class="texto-centro">'
+        html += " · ".join(
+            f'<a href="{r}">{escape(m)}</a>' for m, r, _ in sorted(enlaces_provincia[prov])
+        )
+        html += "</p></section>" + PIE
+        with open(ruta.strip("/") + "/index.html", "w", encoding="utf-8") as f:
+            f.write(html)
+        urls.append(ruta)
+
+    # Índice de precios
+    html = cabecera(
+        "Precios de gasolina y diésel por municipio | gasolina.eus",
+        "Consulta el precio del diésel y la gasolina 95 por municipio y provincia, actualizado a diario con datos oficiales.",
+        "/precios/",
+    )
+    html += '<section class="screen"><h2 style="text-align:center">Precios por provincia</h2><p class="subtitulo">Actualizado el ' + fecha_txt + '</p><p class="texto-centro">'
+    html += " · ".join(
+        f'<a href="/precios/{slug(PROVINCIAS[p])}/">{escape(PROVINCIAS[p])}</a>'
+        for p in PROVINCIAS if p in por_provincia
+    )
+    html += "</p></section>" + PIE
+    with open("precios/index.html", "w", encoding="utf-8") as f:
+        f.write(html)
+
+    # Sitemap y robots
+    hoy = fecha or datetime.now().strftime("%Y-%m-%d")
+    with open("sitemap.xml", "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for u in urls:
+            f.write(f"<url><loc>{BASE}{u}</loc><lastmod>{hoy}</lastmod></url>\n")
+        f.write("</urlset>\n")
+    with open("robots.txt", "w", encoding="utf-8") as f:
+        f.write(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
+
+    print(f"Páginas generadas: {len(urls)}")
+
+
+if __name__ == "__main__":
+    main()
