@@ -706,3 +706,6 @@ body {
   border-radius: 8px; text-decoration: none;
 }
 .telegram-btn:hover { background: #1b8ac2; }
+
+.cabecera-resultados { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fecha-datos { font-size: 0.72rem; font-weight: 500; color: #94a3b8; text-transform: none; letter-spacing: 0; white-space: nowrap; }

@@ -367,7 +367,10 @@ function pintarResultados() {
     return;
   }
 
+  const precioMin = Math.min(...filtradas.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity));
+
   resultados.innerHTML = filtradas.map(g => {
+    const esMasBarata = g[colPrecio] === precioMin;
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`
       : "N/A";
@@ -382,9 +385,9 @@ function pintarResultados() {
     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
 
     return `
-      <article class="gasolinera-card">
+      <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
-          <h3>${escapeHtml(g["Rótulo"] || "")} - ${escapeHtml(g["Municipio"] || "")}</h3>
+          <h3>${escapeHtml(g["Rótulo"] || "")} - ${escapeHtml(g["Municipio"] || "")}${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
           <p>⛽ <b>Diesel:</b> ${diesel} | <b>G95:</b> ${g95}</p>
           <p class="distancia">${escapeHtml(distancia)}</p>
         </div>
@@ -540,6 +543,16 @@ async function cargarDatos() {
 
     datos = prepararDatos(lista);
     prepararMunicipios();
+
+    const fechaDatos = document.getElementById("fecha-datos");
+    if (fechaDatos && payload && payload.fecha_descarga) {
+      const f = new Date(payload.fecha_descarga);
+      if (!Number.isNaN(f.getTime())) {
+        const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+        const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
+        fechaDatos.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+      }
+    }
 
     if (!datos.length || !municipios.length) {
       throw new Error("JSON sin datos válidos");
