@@ -716,3 +716,6 @@ body {
 .col-precio { display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch; }
 .precio-grande { font-size: 1.45rem; font-weight: 800; color: #1e293b; text-align: center; line-height: 1.1; }
 .gasolinera-card.destacada .precio-grande { color: #dc2626; }
+
+.badge-barata { white-space: nowrap; }
+.gasolinera-card h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
