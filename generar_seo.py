@@ -9,13 +9,26 @@ from datetime import datetime
 from html import escape
 
 PROVINCIAS = {
-    "BIZKAIA": "Bizkaia",
-    "GIPUZKOA": "Gipuzkoa",
-    "ARABA/ÁLAVA": "Araba",
-    "NAVARRA": "Navarra",
-    "CANTABRIA": "Cantabria",
-    "BURGOS": "Burgos",
-    "RIOJA (LA)": "La Rioja",
+    "ALBACETE": "Albacete", "ALICANTE": "Alicante", "ALMERÍA": "Almería",
+    "ARABA/ÁLAVA": "Araba", "ASTURIAS": "Asturias", "ÁVILA": "Ávila",
+    "BADAJOZ": "Badajoz", "BALEARS (ILLES)": "Illes Balears",
+    "BARCELONA": "Barcelona", "BIZKAIA": "Bizkaia", "BURGOS": "Burgos",
+    "CÁCERES": "Cáceres", "CÁDIZ": "Cádiz", "CANTABRIA": "Cantabria",
+    "CASTELLÓN": "Castellón", "CASTELLÓN / CASTELLÓ": "Castellón",
+    "CEUTA": "Ceuta", "CIUDAD REAL": "Ciudad Real", "CÓRDOBA": "Córdoba",
+    "CORUÑA (A)": "A Coruña", "CUENCA": "Cuenca", "GIPUZKOA": "Gipuzkoa",
+    "GIRONA": "Girona", "GRANADA": "Granada", "GUADALAJARA": "Guadalajara",
+    "HUELVA": "Huelva", "HUESCA": "Huesca", "JAÉN": "Jaén",
+    "LAS PALMAS": "Las Palmas", "PALMAS (LAS)": "Las Palmas",
+    "LEÓN": "León", "LLEIDA": "Lleida", "LUGO": "Lugo", "MADRID": "Madrid",
+    "MÁLAGA": "Málaga", "MELILLA": "Melilla", "MURCIA": "Murcia",
+    "NAVARRA": "Navarra", "OURENSE": "Ourense", "PALENCIA": "Palencia",
+    "PONTEVEDRA": "Pontevedra", "RIOJA (LA)": "La Rioja",
+    "SALAMANCA": "Salamanca", "SANTA CRUZ DE TENERIFE": "Santa Cruz de Tenerife",
+    "SEGOVIA": "Segovia", "SEVILLA": "Sevilla", "SORIA": "Soria",
+    "TARRAGONA": "Tarragona", "TERUEL": "Teruel", "TOLEDO": "Toledo",
+    "VALENCIA": "Valencia", "VALENCIA / VALÈNCIA": "Valencia",
+    "VALLADOLID": "Valladolid", "ZAMORA": "Zamora", "ZARAGOZA": "Zaragoza",
 }
 BASE = "https://www.gasolina.eus"
 
@@ -106,8 +119,8 @@ def main():
     por_municipio = defaultdict(list)
     por_provincia = defaultdict(list)
     for g in datos:
-        por_municipio[(g["Provincia"], g["Municipio"])].append(g)
-        por_provincia[g["Provincia"]].append(g)
+        por_municipio[(PROVINCIAS[g["Provincia"]], g["Municipio"])].append(g)
+        por_provincia[PROVINCIAS[g["Provincia"]]].append(g)
 
     os.makedirs("precios", exist_ok=True)
     urls = ["/", "/itinerario.html", "/precios/"]
@@ -116,7 +129,7 @@ def main():
     enlaces_provincia = defaultdict(list)
     for (prov, muni), lista in sorted(por_municipio.items()):
         lista.sort(key=lambda g: precio(g.get("Precio Gasoleo A")) or 99)
-        nombre_prov = PROVINCIAS[prov]
+        nombre_prov = prov
         ruta = f"/precios/{slug(nombre_prov)}/{slug(muni)}.html"
         os.makedirs(f"precios/{slug(nombre_prov)}", exist_ok=True)
         mas_barata = lista[0]
@@ -144,7 +157,7 @@ def main():
 
     # Páginas de provincia
     for prov, lista in por_provincia.items():
-        nombre_prov = PROVINCIAS[prov]
+        nombre_prov = prov
         ruta = f"/precios/{slug(nombre_prov)}/"
         os.makedirs(ruta.strip("/"), exist_ok=True)
         ordenadas = sorted(lista, key=lambda g: precio(g.get("Precio Gasoleo A")) or 99)[:20]
@@ -174,8 +187,8 @@ def main():
     )
     html += '<section class="screen"><h2 style="text-align:center">Precios por provincia</h2><p class="subtitulo">Actualizado el ' + fecha_txt + '</p><p class="texto-centro">'
     html += " · ".join(
-        f'<a href="/precios/{slug(PROVINCIAS[p])}/">{escape(PROVINCIAS[p])}</a>'
-        for p in PROVINCIAS if p in por_provincia
+        f'<a href="/precios/{slug(p)}/">{escape(p)}</a>'
+        for p in sorted(por_provincia)
     )
     html += "</p></section>" + PIE
     with open("precios/index.html", "w", encoding="utf-8") as f:
