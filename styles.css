@@ -810,3 +810,8 @@ body {
 
 .gasolinera-card h3 { overflow-wrap: break-word; }
 .nombre-gas { display: inline-block; max-width: 100%; }
+
+.col-precio { align-items: flex-end; }
+.col-precio .badge-barata { align-self: flex-end; }
+.precio-grande { text-align: right; }
+.btn-navegar { align-self: flex-end; }
