@@ -787,3 +787,12 @@ body {
   color: #94a3b8; font-size: 0.82rem; font-weight: 600; min-height: 0;
 }
 .btn-navegar:hover { background: transparent; color: #ef4444; }
+
+.btn-navegar {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+}
+.btn-navegar:hover { background: #fee2e2; color: #b91c1c; }
