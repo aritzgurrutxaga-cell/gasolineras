@@ -764,3 +764,6 @@ body {
 .col-precio .badge-barata { align-self: flex-end; text-align: center; }
 .nombre-gas { flex: none; }
 .gasolinera-card h3 { display: block; white-space: normal; overflow: visible; }
+
+.gasolinera-card { align-items: start; }
+.col-precio { padding-top: 0.15rem; }
