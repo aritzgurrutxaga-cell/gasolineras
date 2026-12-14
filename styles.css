@@ -698,3 +698,11 @@ body {
   font-size: 0.8rem;
   padding: 3px 10px;
 }
+
+.social-btns { display: flex; gap: 8px; }
+.telegram-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; background: #229ed9; color: white;
+  border-radius: 8px; text-decoration: none;
+}
+.telegram-btn:hover { background: #1b8ac2; }
