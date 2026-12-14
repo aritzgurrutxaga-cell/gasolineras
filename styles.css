@@ -709,3 +709,10 @@ body {
 
 .cabecera-resultados { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .fecha-datos { font-size: 0.72rem; font-weight: 500; color: #94a3b8; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+
+.gasolinera-card .municipio { color: #64748b; font-size: 0.88rem; }
+.gasolinera-card .otros-precios { color: #94a3b8; font-size: 0.8rem; }
+.gasolinera-card .ahorro { color: #16a34a; font-size: 0.85rem; font-weight: 600; }
+.col-precio { display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch; }
+.precio-grande { font-size: 1.45rem; font-weight: 800; color: #1e293b; text-align: center; line-height: 1.1; }
+.gasolinera-card.destacada .precio-grande { color: #dc2626; }

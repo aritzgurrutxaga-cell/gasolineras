@@ -380,10 +380,18 @@ function pintarResultados() {
     return;
   }
 
-  const precioMin = Math.min(...filtradas.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity));
+  const preciosValidos = filtradas.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+  const precioMin = Math.min(...preciosValidos);
+  const precioMedio = preciosValidos.reduce((a, b) => a + b, 0) / preciosValidos.length;
 
   resultados.innerHTML = filtradas.map(g => {
     const esMasBarata = g[colPrecio] === precioMin;
+    const precioGrande = Number.isFinite(g[colPrecio])
+      ? g[colPrecio].toFixed(3).replace(".", ",") + " €"
+      : "N/A";
+    const ahorro = esMasBarata && precioMedio > precioMin
+      ? ((precioMedio - precioMin) * 50).toFixed(2).replace(".", ",")
+      : null;
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`
       : "N/A";
@@ -400,11 +408,13 @@ function pintarResultados() {
     return `
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
-          <h3>${escapeHtml(g["Rótulo"] || "")} - ${escapeHtml(g["Municipio"] || "")}${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
-          <p>⛽ <b>Diesel:</b> ${diesel} | <b>G95:</b> ${g95}</p>
-          <p class="distancia">${escapeHtml(distancia)}</p>
+          <h3>${escapeHtml(g["Rótulo"] || "")}${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
+          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(distancia)}</p>
+          <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu batez bestekoaren aldean` : `Ahorras ${ahorro} € en 50 L frente a la media de la zona`}</p>` : ""}
         </div>
-        <div>
+        <div class="col-precio">
+          <div class="precio-grande">${precioGrande}</div>
           <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().navegar)}</a>
         </div>
       </article>
