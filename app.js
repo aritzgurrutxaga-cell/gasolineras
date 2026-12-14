@@ -131,7 +131,20 @@ function mostrarPantalla(nombre) {
   if (nombre === "resultados") pantallaResultados.classList.remove("hidden");
 }
 
+let fechaDescargaDatos = null;
+
+function pintarFechaDatos() {
+  const fechaDatos = document.getElementById("fecha-datos");
+  if (!fechaDatos || !fechaDescargaDatos) return;
+  const f = new Date(fechaDescargaDatos);
+  if (Number.isNaN(f.getTime())) return;
+  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
+  fechaDatos.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+}
+
 function aplicarIdioma() {
+  pintarFechaDatos();
   document.documentElement.lang = lang;
 
   btnEu.classList.toggle("active", lang === "eu");
@@ -544,14 +557,9 @@ async function cargarDatos() {
     datos = prepararDatos(lista);
     prepararMunicipios();
 
-    const fechaDatos = document.getElementById("fecha-datos");
-    if (fechaDatos && payload && payload.fecha_descarga) {
-      const f = new Date(payload.fecha_descarga);
-      if (!Number.isNaN(f.getTime())) {
-        const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
-        const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
-        fechaDatos.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
-      }
+    if (payload && payload.fecha_descarga) {
+      fechaDescargaDatos = payload.fecha_descarga;
+      pintarFechaDatos();
     }
 
     if (!datos.length || !municipios.length) {
