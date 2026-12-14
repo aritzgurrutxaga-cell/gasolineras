@@ -821,3 +821,5 @@ body {
 .col-precio .badge-barata { align-self: center; }
 .precio-grande { text-align: center; font-size: 1.35rem; }
 .btn-navegar { align-self: center; }
+
+.badge-hueco { display: block; height: 1.35rem; }

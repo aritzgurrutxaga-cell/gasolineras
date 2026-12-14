@@ -65,7 +65,7 @@ def cabecera(titulo, descripcion, ruta):
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ef4444">
-<link rel="stylesheet" href="/styles.css?v=59">
+<link rel="stylesheet" href="/styles.css?v=60">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -94,7 +94,7 @@ def tarjeta(g, destacada=False, diesel_max=None):
     g95 = precio(g.get("Precio Gasolina 95 E5"))
     lat = str(g.get("Latitud", "")).replace(",", ".")
     lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
-    badge = '<span class="badge-barata">La más barata</span>' if destacada else ""
+    badge = '<span class="badge-barata">La más barata</span>' if destacada else '<span class="badge-hueco"></span>'
     ahorro = ""
     if diesel and diesel_max and diesel_max > diesel:
         ahorro = f'<p class="ahorro">Ahorras {(diesel_max - diesel) * 60:.2f} € por repostaje</p>'.replace(".", ",")
