@@ -408,7 +408,7 @@ function pintarResultados() {
     return `
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
-          <h3>${escapeHtml(g["Rótulo"] || "")}${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
+          <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span>${esMasBarata ? ` <span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : ""}</h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(distancia)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `50 L-tan ${ahorro} € aurrezten duzu` : `Ahorras ${ahorro} € en 50 L`}</p>` : ""}

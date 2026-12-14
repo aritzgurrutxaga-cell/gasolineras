@@ -734,3 +734,7 @@ body {
 #titulo-resultados { flex: 1 1 100%; }
 
 .gasolinera-card h3 { white-space: normal; overflow: visible; text-overflow: clip; }
+
+.gasolinera-card h3 { display: flex; align-items: center; gap: 0.45rem; }
+.nombre-gas { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-barata { flex: 0 0 auto; }
