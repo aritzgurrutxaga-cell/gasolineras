@@ -89,19 +89,27 @@ PIE = """
 """
 
 
-def tarjeta(g, destacada=False):
+def tarjeta(g, destacada=False, diesel_max=None):
     diesel = precio(g.get("Precio Gasoleo A"))
     g95 = precio(g.get("Precio Gasolina 95 E5"))
     lat = str(g.get("Latitud", "")).replace(",", ".")
     lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
-    badge = ' <span class="badge-barata">La más barata</span>' if destacada else ""
+    badge = '<span class="badge-barata">La más barata</span>' if destacada else ""
+    ahorro = ""
+    if diesel and diesel_max and diesel_max > diesel:
+        ahorro = f'<p class="ahorro">Ahorras {(diesel_max - diesel) * 60:.2f} € por repostaje</p>'.replace(".", ",")
     return f"""<article class="gasolinera-card{' destacada' if destacada else ''}">
 <div>
-<h3>{escape(g.get('Rótulo') or '')} - {escape(g.get('Municipio') or '')}{badge}</h3>
-<p>⛽ <b>Diesel:</b> {fmt(diesel)} | <b>G95:</b> {fmt(g95)}</p>
-<p class="distancia">{escape(g.get('Dirección') or '')} · {escape(g.get('Horario') or '')}</p>
+<h3>{escape(g.get('Rótulo') or '')}</h3>
+<p class="municipio">{escape(g.get('Municipio') or '')} · {escape(g.get('Dirección') or '')}</p>
+<p class="otros-precios">Diésel {fmt(diesel)} · G95 {fmt(g95)}</p>
+{ahorro}
 </div>
-<div><a class="btn-navegar" href="https://www.google.com/maps/dir/?api=1&destination={lat},{lon}" target="_blank" rel="noopener noreferrer">Navegar</a></div>
+<div class="col-precio">
+{badge}
+<div class="precio-grande">{fmt(diesel)}</div>
+<a class="btn-navegar" href="https://www.google.com/maps/dir/?api=1&destination={lat},{lon}" target="_blank" rel="noopener noreferrer">Navegar</a>
+</div>
 </article>
 """
 
@@ -144,8 +152,9 @@ def main():
 <h2 style="text-align:center">Gasolineras en {escape(muni)} ({escape(nombre_prov)})</h2>
 <p class="subtitulo">Diésel desde {fmt(diesel_min)} · Gasolina 95 desde {fmt(g95_min)} · Actualizado el {fecha_txt}</p>
 """
+        diesel_max = max([precio(g.get("Precio Gasoleo A")) or 0 for g in lista], default=None)
         for i, g in enumerate(lista):
-            html += tarjeta(g, destacada=(i == 0))
+            html += tarjeta(g, destacada=(i == 0), diesel_max=diesel_max)
         html += f"""<p class="texto-centro">¿Vas de viaje? Mira las <a href="/itinerario.html">gasolineras más baratas por el camino</a> o busca <a href="/">cerca de ti</a>.</p>
 <p class="texto-centro"><a href="/precios/{slug(nombre_prov)}/">Todas las gasolineras de {escape(nombre_prov)}</a></p>
 </section>"""
@@ -168,8 +177,9 @@ def main():
 <h2 style="text-align:center">Gasolineras más baratas en {escape(nombre_prov)}</h2>
 <p class="subtitulo">Actualizado el {fecha_txt}</p>
 """
+        diesel_max = max([precio(g.get("Precio Gasoleo A")) or 0 for g in lista], default=None)
         for i, g in enumerate(ordenadas):
-            html += tarjeta(g, destacada=(i == 0))
+            html += tarjeta(g, destacada=(i == 0), diesel_max=diesel_max)
         html += '<div class="cabecera-resultados"><span>Precios por municipio</span></div><p class="texto-centro">'
         html += " · ".join(
             f'<a href="{r}">{escape(m)}</a>' for m, r, _ in sorted(enlaces_provincia[prov])
