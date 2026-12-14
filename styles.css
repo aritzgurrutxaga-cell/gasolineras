@@ -741,3 +741,6 @@ body {
 
 .gasolinera-card h3 { display: block; }
 .nombre-gas { overflow: visible; text-overflow: clip; white-space: normal; }
+
+.gasolinera-card h3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nombre-gas { white-space: nowrap; }
