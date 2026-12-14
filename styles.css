@@ -626,3 +626,36 @@ body {
   vertical-align: middle;
   margin-left: 4px;
 }
+
+/* --- PIE Y TEXTO LEGAL --- */
+.pie {
+  text-align: center;
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.pie a {
+  color: #64748b;
+}
+
+.texto-legal h2 {
+  text-align: center;
+  color: #0f172a;
+}
+
+.texto-legal h3 {
+  color: #0f172a;
+  margin-top: 1.5rem;
+}
+
+.texto-legal p {
+  color: #334155;
+  line-height: 1.6;
+}
+
+.anuncio {
+  margin: 1.5rem 0;
+  text-align: center;
+  overflow: hidden;
+}
