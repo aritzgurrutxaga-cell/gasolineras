@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 """Publica en X la gasolinera con el diésel más barato de cada territorio vasco.
 
-Claves por variables de entorno (secretos de GitHub Actions):
-X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
+OAuth 2.0 con token de actualización. Variables de entorno (secretos de GitHub):
+X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN
+Escribe el nuevo token de actualización en nuevo_refresh_token.txt para que el
+workflow lo guarde como secreto (X rota el token en cada uso).
 """
 import base64
-import hashlib
-import hmac
 import json
 import os
-import time
 import urllib.parse
 import urllib.request
-import uuid
 
 TERRITORIOS = [("BIZKAIA", "🔵 Bizkaia"), ("GIPUZKOA", "🟢 Gipuzkoa"), ("ARABA/ÁLAVA", "⚪ Araba")]
 
@@ -36,37 +34,41 @@ def texto_publicacion(datos):
     return "\n".join(lineas)
 
 
-def cabecera_oauth(metodo, url, claves):
-    params = {
-        "oauth_consumer_key": claves[0],
-        "oauth_nonce": uuid.uuid4().hex,
-        "oauth_signature_method": "HMAC-SHA1",
-        "oauth_timestamp": str(int(time.time())),
-        "oauth_token": claves[2],
-        "oauth_version": "1.0",
-    }
-    base = "&".join([
-        metodo,
-        urllib.parse.quote(url, safe=""),
-        urllib.parse.quote("&".join(f"{k}={urllib.parse.quote(v, safe='')}" for k, v in sorted(params.items())), safe=""),
-    ])
-    clave_firma = f"{urllib.parse.quote(claves[1], safe='')}&{urllib.parse.quote(claves[3], safe='')}"
-    firma = base64.b64encode(hmac.new(clave_firma.encode(), base.encode(), hashlib.sha1).digest()).decode()
-    params["oauth_signature"] = firma
-    return "OAuth " + ", ".join(f'{k}="{urllib.parse.quote(v, safe="")}"' for k, v in sorted(params.items()))
+def renovar_token():
+    credenciales = base64.b64encode(
+        f"{os.environ['X_CLIENT_ID']}:{os.environ['X_CLIENT_SECRET']}".encode()
+    ).decode()
+    cuerpo = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "refresh_token": os.environ["X_REFRESH_TOKEN"],
+    }).encode()
+    peticion = urllib.request.Request(
+        "https://api.x.com/2/oauth2/token",
+        data=cuerpo,
+        headers={
+            "Authorization": f"Basic {credenciales}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+        datos = json.loads(respuesta.read().decode())
+    if datos.get("refresh_token"):
+        with open("nuevo_refresh_token.txt", "w", encoding="utf-8") as f:
+            f.write(datos["refresh_token"])
+    return datos["access_token"]
 
 
 def main():
-    claves = [os.environ[n] for n in ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET")]
     with open("precios_gasolineras.json", encoding="utf-8") as f:
         datos = json.load(f).get("datos", [])
     texto = texto_publicacion(datos)
     print(texto)
-    url = "https://api.x.com/2/tweets"
+    token = renovar_token()
     peticion = urllib.request.Request(
-        url,
+        "https://api.x.com/2/tweets",
         data=json.dumps({"text": texto}).encode(),
-        headers={"Authorization": cabecera_oauth("POST", url, claves), "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
     )
     with urllib.request.urlopen(peticion, timeout=30) as respuesta:
