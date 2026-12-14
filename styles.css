@@ -807,3 +807,6 @@ body {
 .btn-navegar { padding: 0.45rem 1rem; }
 
 .btn-navegar { padding: 0.38rem 0.7rem; }
+
+.gasolinera-card h3 { overflow-wrap: break-word; }
+.nombre-gas { display: inline-block; max-width: 100%; }
