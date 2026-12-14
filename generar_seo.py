@@ -65,7 +65,7 @@ def cabecera(titulo, descripcion, ruta):
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ef4444">
-<link rel="stylesheet" href="/styles.css?v=61">
+<link rel="stylesheet" href="/styles.css?v=62">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
 </head>
 <body>

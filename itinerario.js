@@ -441,6 +441,8 @@ async function cargarDatosRuta() {
     }));
     municipios = [...new Set(datos.map(g => String(g["Municipio"] || "")).filter(Boolean))].sort();
 
+    pintarChipsRuta();
+
     const params = new URLSearchParams(location.search);
     if (!params.get("origen") || !params.get("destino")) {
       try {
@@ -539,3 +541,27 @@ document.addEventListener("click", e => {
 
 aplicarIdioma();
 cargarDatosRuta();
+
+function pintarChipsRuta() {
+  const contenedor = document.getElementById("chips-ruta");
+  if (!contenedor) return;
+  let guardada = null;
+  try {
+    guardada = JSON.parse(localStorage.getItem("ultima_ruta_gasolineras") || "null");
+  } catch (e) { /* silenciado */ }
+  if (!guardada || !guardada.origen || !guardada.destino) return;
+  contenedor.classList.remove("hidden");
+  contenedor.innerHTML = "";
+  [[guardada.origen, guardada.destino], [guardada.destino, guardada.origen]].forEach(([o, d]) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip-ruta";
+    chip.textContent = o + " → " + d;
+    chip.addEventListener("click", () => {
+      inputOrigen.value = o;
+      inputDestino.value = d;
+      buscarRuta();
+    });
+    contenedor.appendChild(chip);
+  });
+}
