@@ -502,3 +502,6 @@ document.querySelectorAll(".desvio-btn").forEach(btn => {
 document.addEventListener("click", e => {
   if (!e.target.closest(".autocomplete")) ocultarSugerencias();
 });
+
+aplicarIdioma();
+cargarDatosRuta();
