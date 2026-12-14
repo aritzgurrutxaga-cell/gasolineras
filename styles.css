@@ -778,3 +778,5 @@ body {
   border-radius: 999px;
 }
 .btn-navegar:hover { background: #f8fafc; color: #334155; }
+
+.btn-navegar { width: auto; padding: 0 1.1rem; border-width: 1.5px; align-self: flex-end; }
