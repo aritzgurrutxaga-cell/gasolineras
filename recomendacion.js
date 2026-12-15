@@ -17,7 +17,7 @@
     if (!datos) return;
     var lang = idioma();
     var titulo = (datos.titulo && datos.titulo[lang]) || "";
-    var explicacion = (datos.explicacion && datos.explicacion[lang]) || "";
+    var puntos = (datos.puntos && datos.puntos[lang]) || [];
     var clase = "recomendacion-" + (datos.estado || "neutro");
     contenedor.className = "recomendacion " + clase;
     contenedor.innerHTML =
@@ -25,7 +25,7 @@
       "<span>" + titulo + "</span>" +
       '<span class="recomendacion-flecha" aria-hidden="true">' + (abierto ? "▴" : "▾") + "</span>" +
       "</button>" +
-      (abierto ? '<p class="recomendacion-texto">' + explicacion + "</p>" : "");
+      (abierto && puntos.length ? '<ul class="recomendacion-puntos">' + puntos.map(function (p) { return "<li>" + p + "</li>"; }).join("") + "</ul>" : "");
     contenedor.querySelector(".recomendacion-btn").addEventListener("click", function () {
       abierto = !abierto;
       pintar();
