@@ -600,7 +600,6 @@ async function cargarDatos() {
     iniciarSegunPermisoUbicacion();
   } catch (e) {
     pantallaInicio.innerHTML = `
-      <h1 class="titulo">gasolina<span>.eus</span></h1>
       <div class="mensaje">${escapeHtml(t().error_con)}</div>
       <div class="mensaje">${escapeHtml(e.message)}</div>
     `;
