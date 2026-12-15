@@ -7,7 +7,7 @@ y decide el consejo según la tendencia de 7 días.
 
 Descarga titulares RSS públicos de Google News (sin claves) sobre
 carburante/petróleo, filtra los recientes (<48 h) y relevantes y añade
-1-2 como puntos extra con su fuente. Si la descarga falla, sigue sin
+solo 1 (el más relevante/reciente) como punto extra con su fuente. Si la descarga falla, sigue sin
 noticias. Un noticias.json manual reciente tiene prioridad si existe.
 """
 import json
@@ -101,7 +101,7 @@ def _norm(texto):
     return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
 
 
-def descargar_noticias(maximo=2):
+def descargar_noticias(maximo=1):
     """Titulares RSS recientes y relevantes; [] si algo falla."""
     ahora = datetime.now(timezone.utc)
     candidatos = []
@@ -282,12 +282,12 @@ def main():
         except ValueError:
             reciente = False
         if reciente:
-            extras_es = noticias.get("puntos", {}).get("es", [])[:2]
-            extras_eu = noticias.get("puntos", {}).get("eu", [])[:2]
+            extras_es = noticias.get("puntos", {}).get("es", [])[:1]
+            extras_eu = noticias.get("puntos", {}).get("eu", [])[:1]
             fuentes_extra = noticias.get("fuentes", [])
     if not extras_es:
         extras_es, extras_eu, fuentes_extra = puntos_noticias()
-    # El consejo manda: puntos base (3) + como mucho 1-2 de noticias.
+    # El consejo manda: puntos base (3) + solo 1 de noticias.
     for extra in extras_es:
         if extra not in puntos_es:
             puntos_es.append(extra)
@@ -300,7 +300,7 @@ def main():
         "estado": estado,
         "fecha": hoy.isoformat(),
         "titulo": TITULOS[estado],
-        "puntos": {"es": puntos_es[:5], "eu": puntos_eu[:5]},
+        "puntos": {"es": puntos_es[:4], "eu": puntos_eu[:4]},
         "datos": {"espana": espana, "euskadi": euskadi},
         "fuentes": fuentes,
     }
