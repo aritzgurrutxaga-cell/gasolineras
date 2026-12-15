@@ -839,3 +839,19 @@ body {
 .chip-ruta:hover { background: #fee2e2; }
 
 .chip-ruta.active { background: #ef4444; border-color: #ef4444; color: #ffffff; }
+
+/* Indicador ¿Repostar hoy o esperar? */
+.recomendacion { margin: 0.25rem 0 0.75rem; }
+.recomendacion-btn {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  border-radius: 999px; padding: 0.55rem 1rem; font-size: 0.95rem; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+}
+.recomendacion-reposta_hoy .recomendacion-btn { background: #dcfce7; border: 1px solid #22c55e; color: #166534; }
+.recomendacion-espera .recomendacion-btn { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+.recomendacion-neutro .recomendacion-btn { background: #e2e8f0; border: 1px solid #94a3b8; color: #334155; }
+.recomendacion-flecha { font-size: 0.8rem; }
+.recomendacion-texto {
+  margin: 0.5rem 0 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 0.8rem 1rem; font-size: 0.92rem; line-height: 1.5; color: #334155; text-align: left;
+}
