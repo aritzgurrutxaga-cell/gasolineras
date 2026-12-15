@@ -3,7 +3,9 @@ name: Publicar en Telegram
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 7 * * *"
+    - cron: "15,40 7 * * *"
+    - cron: "5,30 8 * * *"
+    - cron: "5,40 9 * * *"
 
 jobs:
   publicar:
