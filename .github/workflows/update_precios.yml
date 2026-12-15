@@ -44,6 +44,9 @@ jobs:
       - name: Generar páginas SEO
         run: python generar_seo.py
 
+      - name: Generar consejo de repostaje
+        run: python generar_recomendacion.py
+
       - name: Verificar fichero generado
         run: |
           ls -la
