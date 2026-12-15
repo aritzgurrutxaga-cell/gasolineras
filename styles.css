@@ -524,7 +524,7 @@ body {
 .tabs {
   display: flex;
   gap: 8px;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
 .tab {
@@ -842,7 +842,7 @@ body {
 
 /* Indicador ¿Repostar hoy o esperar? */
 .titulo-cabecera { margin: 0.5rem 0 0.75rem; }
-.recomendacion { margin: 0 0 0.5rem; }
+.recomendacion { margin: 0 0 0.75rem; }
 .recomendacion-btn {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
   border-radius: 999px; padding: 0.55rem 1rem; font-size: 0.95rem; font-weight: 700;
