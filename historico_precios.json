@@ -13,15 +13,15 @@
  {
   "fecha": "2026-12-15",
   "espana": {
-   "diesel_medio": 1.651,
+   "diesel_medio": 1.638,
    "diesel_minimo": 1.319,
-   "g95_media": 1.447,
-   "g95_minima": 1.104
+   "g95_media": 1.442,
+   "g95_minima": 1.124
   },
   "euskadi": {
-   "diesel_medio": 1.67,
-   "diesel_minimo": 1.429,
-   "g95_media": 1.462,
+   "diesel_medio": 1.656,
+   "diesel_minimo": 1.409,
+   "g95_media": 1.458,
    "g95_minima": 1.199
   }
  }

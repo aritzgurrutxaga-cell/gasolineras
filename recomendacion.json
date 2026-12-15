@@ -7,29 +7,29 @@
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 4,3 céntimos en 7 días (ahora 1,651 €/l).",
-   "La gasolinera más barata de Euskadi tiene el diésel a 1,429 €/l y la 95 a 1,199 €/l.",
+   "Los precios están bajando: el diésel medio ha caído 5,6 céntimos en 7 días (ahora 1,638 €/l).",
+   "La gasolinera más barata de Euskadi tiene el diésel a 1,409 €/l y la 95 a 1,199 €/l.",
    "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
    "El petróleo sigue barato (Brent en torno a 84,78 $), pero ojo: la rebaja de 20 céntimos termina el 31 de diciembre y aún no hay prórroga, así que llena el depósito antes de fin de año."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 4,3 zentimo egin du behera 7 egunetan (orain 1,651 €/l).",
-   "Euskadiko gasolindegi merkeenak diesela 1,429 €/l du eta 95a 1,199 €/l.",
+   "Prezioak jaisten ari dira: batez besteko dieselak 5,6 zentimo egin du behera 7 egunetan (orain 1,638 €/l).",
+   "Euskadiko gasolindegi merkeenak diesela 1,409 €/l du eta 95a 1,199 €/l.",
    "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
    "Petrolioak merke jarraitzen du (Brent 84,78 $ inguruan), baina adi: 20 zentimoko beherapena abenduaren 31n amaitzen da eta oraindik ez dago luzapenik, beraz bete depositua urtea amaitu baino lehen."
   ]
  },
  "datos": {
   "espana": {
-   "diesel_medio": 1.651,
+   "diesel_medio": 1.638,
    "diesel_minimo": 1.319,
-   "g95_media": 1.447,
-   "g95_minima": 1.104
+   "g95_media": 1.442,
+   "g95_minima": 1.124
   },
   "euskadi": {
-   "diesel_medio": 1.67,
-   "diesel_minimo": 1.429,
-   "g95_media": 1.462,
+   "diesel_medio": 1.656,
+   "diesel_minimo": 1.409,
+   "g95_media": 1.458,
    "g95_minima": 1.199
   }
  },
