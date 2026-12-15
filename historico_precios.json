@@ -1,0 +1,28 @@
+[
+ {
+  "fecha": "2026-12-08",
+  "espana": {
+   "diesel_medio": 1.694,
+   "diesel_minimo": null,
+   "g95_media": 1.463,
+   "g95_minima": null
+  },
+  "euskadi": {},
+  "origen": "estimado desde tendencia 7 días documentada el 15/12/2026"
+ },
+ {
+  "fecha": "2026-12-15",
+  "espana": {
+   "diesel_medio": 1.651,
+   "diesel_minimo": 1.319,
+   "g95_media": 1.447,
+   "g95_minima": 1.104
+  },
+  "euskadi": {
+   "diesel_medio": 1.67,
+   "diesel_minimo": 1.429,
+   "g95_media": 1.462,
+   "g95_minima": 1.199
+  }
+ }
+]
