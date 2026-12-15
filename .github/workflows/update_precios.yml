@@ -3,7 +3,7 @@ name: Actualizar precios gasolineras
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "17 6,10,14,18,22 * * *"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
