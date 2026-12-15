@@ -9,12 +9,16 @@
   "es": [
    "Los precios están bajando: el diésel medio ha caído 4,3 céntimos en 7 días (ahora 1,651 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,429 €/l y la 95 a 1,199 €/l.",
-   "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco."
+   "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
+   "El petróleo sigue barato (Brent en torno a 84,78 $), pero ojo: la rebaja de 20 céntimos termina el 31 de diciembre y aún no hay prórroga, así que llena el depósito antes de fin de año.",
+   "La Agencia Internacional de la Energía prevé que en 2027 sobrará petróleo, lo que debería ayudar a que los precios no suban."
   ],
   "eu": [
    "Prezioak jaisten ari dira: batez besteko dieselak 4,3 zentimo egin du behera 7 egunetan (orain 1,651 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,429 €/l du eta 95a 1,199 €/l.",
-   "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela."
+   "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
+   "Petrolioak merke jarraitzen du (Brent 84,78 $ inguruan), baina adi: 20 zentimoko beherapena abenduaren 31n amaitzen da eta oraindik ez dago luzapenik, beraz bete depositua urtea amaitu baino lehen.",
+   "Energiaren Nazioarteko Agentziak aurreikusten du 2027an petrolioa soberan egongo dela, eta horrek prezioak ez igotzen lagundu beharko luke."
   ]
  },
  "datos": {
@@ -32,6 +36,9 @@
   }
  },
  "fuentes": [
-  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus"
+  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
+  "https://fluxia.news/es/news/el-brent-se-mantiene-sin-cambios-entre-el-aum-4140565e",
+  "https://finanzasguiadas.com/actualidad/rebaja-gasolina-20-centimos-acaba-diciembre/",
+  "https://www.diarioestrategia.cl/texto-diario/mostrar/6128421/aie-calcula-2027-sobrara-menos-petroleo-ante-impacto-mayores-riesgos-oferta"
  ]
 }

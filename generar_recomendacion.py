@@ -5,12 +5,20 @@ Lee precios_gasolineras.json, calcula medias/mínimos de diésel y G95
 (España y Euskadi), mantiene historico_precios.json (una entrada por día)
 y decide el consejo según la tendencia de 7 días.
 
-Si existe noticias.json reciente (<48 h) con puntos extra bilingües,
-los añade a la explicación; si no, funciona igual.
+Descarga titulares RSS públicos de Google News (sin claves) sobre
+carburante/petróleo, filtra los recientes (<48 h) y relevantes y añade
+1-2 como puntos extra con su fuente. Si la descarga falla, sigue sin
+noticias. Un noticias.json manual reciente tiene prioridad si existe.
 """
 import json
 import os
-from datetime import date, datetime, timedelta
+import re
+import unicodedata
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PRECIOS = os.path.join(BASE, "precios_gasolineras.json")
@@ -68,6 +76,97 @@ def fmt(valor):
 
 def centimos(delta):
     return f"{abs(delta) * 100:.1f}".replace(".", ",")
+
+
+CONSULTAS_NOTICIAS = [
+    "precio gasolina diésel España",
+    "Brent petróleo",
+    "impuesto carburantes España",
+]
+# Titulares que no aportan: listados de precios del día, listas locales, comparativas.
+EXCLUIR = [
+    "precio de la gasolina", "precios de la gasolina hoy", "gasolineras más baratas",
+    "cuánto cuesta llenar", "cotización en tiempo real", "coche de gasolina",
+    "precio del crudo brent hoy", "precio del petróleo hoy",
+]
+RELEVANTES = [
+    "brent", "petróleo", "petroleo", "opep", "impuesto", "rebaja", "céntimos",
+    "centimos", "carburante", "gasolina", "diésel", "diesel", "depósito",
+    "deposito", "sube", "baja", "dispar", "desploma", "barril", "ormuz",
+    "oferta", "demanda", "2027", "navidad", "fin de año",
+]
+
+
+def _norm(texto):
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+
+
+def descargar_noticias(maximo=2):
+    """Titulares RSS recientes y relevantes; [] si algo falla."""
+    ahora = datetime.now(timezone.utc)
+    candidatos = []
+    vistos = set()
+    for consulta in CONSULTAS_NOTICIAS:
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+            {"q": consulta + " when:2d", "hl": "es", "gl": "ES", "ceid": "ES:es"}
+        )
+        try:
+            peticion = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (gasolina.eus)"})
+            with urllib.request.urlopen(peticion, timeout=15) as respuesta:
+                raiz = ET.fromstring(respuesta.read())
+        except Exception:
+            continue
+        for item in raiz.findall(".//item"):
+            titulo = (item.findtext("title") or "").strip()
+            fuente = (item.findtext("source") or "").strip()
+            enlace = (item.findtext("link") or "").strip()
+            if fuente and titulo.endswith(" - " + fuente):
+                titulo = titulo[: -len(fuente) - 3].strip()
+            clave = _norm(re.sub(r"[^a-z0-9 ]", "", _norm(titulo)))[:80]
+            if not titulo or clave in vistos or len(titulo) > 140:
+                continue
+            try:
+                fecha = parsedate_to_datetime(item.findtext("pubDate") or "")
+            except (TypeError, ValueError):
+                continue
+            if fecha.tzinfo is None:
+                fecha = fecha.replace(tzinfo=timezone.utc)
+            if not (timedelta(0) <= ahora - fecha < timedelta(hours=48)):
+                continue
+            bajo = _norm(titulo)
+            if any(e in bajo for e in [_norm(x) for x in EXCLUIR]):
+                continue
+            puntos = sum(1 for r in RELEVANTES if _norm(r) in bajo)
+            if puntos < 2:
+                continue
+            vistos.add(clave)
+            candidatos.append((puntos, fecha, titulo, fuente, enlace))
+    candidatos.sort(key=lambda c: (c[0], c[1]), reverse=True)
+    elegidos, fuentes_vistas = [], set()
+    for _, _, titulo, fuente, enlace in candidatos:
+        if fuente in fuentes_vistas:
+            continue
+        fuentes_vistas.add(fuente)
+        elegidos.append((titulo, fuente, enlace))
+        if len(elegidos) >= maximo:
+            break
+    return elegidos
+
+
+def puntos_noticias():
+    """Puntos bilingües desde titulares RSS; ([], [], []) si no hay."""
+    try:
+        titulares = descargar_noticias()
+    except Exception:
+        return [], [], []
+    es, eu, fuentes = [], [], []
+    for titulo, fuente, enlace in titulares:
+        sufijo = f" ({fuente})" if fuente else ""
+        es.append(f"En las noticias: «{titulo}»{sufijo}.")
+        eu.append(f"Albisteetan: «{titulo}»{sufijo}.")
+        if enlace:
+            fuentes.append(enlace)
+    return es, eu, fuentes
 
 
 def main():
@@ -172,8 +271,9 @@ def main():
         puntos_es.append("Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.")
         puntos_eu.append("Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.")
 
-    # Puntos extra de noticias, solo si el archivo es reciente (<48 h).
+    # Noticias: manual reciente si existe; si no, titulares RSS automáticos.
     fuentes = ["Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus"]
+    extras_es, extras_eu, fuentes_extra = [], [], []
     noticias = cargar_json(NOTICIAS, None)
     if isinstance(noticias, dict):
         try:
@@ -182,17 +282,25 @@ def main():
         except ValueError:
             reciente = False
         if reciente:
-            for lang, puntos in (("es", puntos_es), ("eu", puntos_eu)):
-                for extra in noticias.get("puntos", {}).get(lang, [])[:2]:
-                    if extra not in puntos:
-                        puntos.append(extra)
-            fuentes += noticias.get("fuentes", [])
+            extras_es = noticias.get("puntos", {}).get("es", [])[:2]
+            extras_eu = noticias.get("puntos", {}).get("eu", [])[:2]
+            fuentes_extra = noticias.get("fuentes", [])
+    if not extras_es:
+        extras_es, extras_eu, fuentes_extra = puntos_noticias()
+    # El consejo manda: puntos base (3) + como mucho 1-2 de noticias.
+    for extra in extras_es:
+        if extra not in puntos_es:
+            puntos_es.append(extra)
+    for extra in extras_eu:
+        if extra not in puntos_eu:
+            puntos_eu.append(extra)
+    fuentes += fuentes_extra
 
     recomendacion = {
         "estado": estado,
         "fecha": hoy.isoformat(),
         "titulo": TITULOS[estado],
-        "puntos": {"es": puntos_es[:4], "eu": puntos_eu[:4]},
+        "puntos": {"es": puntos_es[:5], "eu": puntos_eu[:5]},
         "datos": {"espana": espana, "euskadi": euskadi},
         "fuentes": fuentes,
     }
