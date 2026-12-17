@@ -16,6 +16,8 @@ const TRAD_RUTA = {
     error_con: "Konexio errorea.",
     resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
     desde_salida: "📍 Irteeratik {km} km-ra · {d} km-ko desbideratzea",
+    desde_salida_min: "📍 Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
+    desde_salida_sin: "📍 Irteeratik {km} km-ra · desbideratzerik gabe",
     navegar: "Nabigatu",
     mas_barata: "Merkeena",
     pie_telegram: "🔔 Telegram alertak",
@@ -39,6 +41,8 @@ const TRAD_RUTA = {
     error_con: "Error de conexión.",
     resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
     desde_salida: "📍 A {km} km de la salida · desvío de {d} km",
+    desde_salida_min: "📍 A {km} km de la salida · desvío de +{min} min",
+    desde_salida_sin: "📍 A {km} km de la salida · sin desvío",
     navegar: "Navegar",
     mas_barata: "La más barata",
     pie_telegram: "🔔 Alertas en Telegram",
@@ -53,6 +57,9 @@ let lang = "es";
 let tipoCombustible = "Diésel";
 let desvioKm = 2;
 let ultimaRuta = null; // { puntos: [{lat, lon, km}], distanciaKm, duracionSeg, origen, destino }
+// Minutos extra de desvío ya calculados con OSRM, por ruta y gasolinera (segundos)
+const cacheDesvioSeg = new Map();
+let tokenDesvio = 0;
 
 try {
   const savedLang = localStorage.getItem("lang_gasolineras");
@@ -354,7 +361,8 @@ function pintarResultadosRuta() {
     return;
   }
 
-  resultadosRuta.innerHTML = lista.slice(0, 50).map(g => {
+  const listaVisible = lista.slice(0, 50);
+  resultadosRuta.innerHTML = listaVisible.map((g, idx) => {
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€` : "N/A";
     const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
@@ -376,7 +384,7 @@ function pintarResultadosRuta() {
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(detalle)}</p>
+          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · <span data-desvio-idx="${idx}">${escapeHtml(detalle)}</span></p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean` : `Ahorras ${ahorro} € por repostaje`}</p>` : ""}
         </div>
@@ -388,6 +396,64 @@ function pintarResultadosRuta() {
       </article>
     `;
   }).join("");
+
+  // El desvío en km se sustituye por minutos extra en cuanto OSRM responde;
+  // si OSRM falla, queda el desvío en km como hasta ahora.
+  calcularDesviosMin(listaVisible);
+}
+
+function aplicarDesvioMin(idx, g, extraSeg) {
+  const el = resultadosRuta.querySelector(`[data-desvio-idx="${idx}"]`);
+  if (!el) return;
+  const min = Math.round(extraSeg / 60);
+  const plantilla = min === 0 ? t().desde_salida_sin : t().desde_salida_min;
+  el.textContent = plantilla
+    .replace("{km}", Math.round(g.kmEnRuta))
+    .replace("{min}", min);
+}
+
+// Minutos extra de trayecto al parar en cada gasolinera visible:
+// (origen→gasolinera + gasolinera→destino) − ruta directa, con la tabla de OSRM.
+async function calcularDesviosMin(listaVisible) {
+  if (!ultimaRuta || !ultimaRuta.origenCoord || !ultimaRuta.destinoCoord) return;
+  const token = ++tokenDesvio;
+  const claveBase = (ultimaRuta.origenNombre || "") + "|" + (ultimaRuta.destinoNombre || "") + "|";
+  const pendientes = [];
+  listaVisible.forEach((g, idx) => {
+    const clave = claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5);
+    if (cacheDesvioSeg.has(clave)) {
+      aplicarDesvioMin(idx, g, cacheDesvioSeg.get(clave));
+    } else {
+      pendientes.push({ g, idx, clave });
+    }
+  });
+  if (!pendientes.length) return;
+
+  try {
+    const o = ultimaRuta.origenCoord, d = ultimaRuta.destinoCoord;
+    const coordsEst = pendientes.map(p => p.g.lon_num + "," + p.g.lat_num).join(";");
+    const idxs = pendientes.map((_, i) => i + 1).join(";");
+    const base = "https://router.project-osrm.org/table/v1/driving/";
+    const urlIda = base + o.lon + "," + o.lat + ";" + coordsEst
+      + "?sources=0&destinations=" + idxs + "&annotations=duration";
+    const urlVuelta = base + d.lon + "," + d.lat + ";" + coordsEst
+      + "?sources=" + idxs + "&destinations=0&annotations=duration";
+    const [ida, vuelta] = await Promise.all([
+      fetch(urlIda).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); }),
+      fetch(urlVuelta).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); })
+    ]);
+    if (token !== tokenDesvio) return; // ya hay resultados más nuevos en pantalla
+    pendientes.forEach((p, i) => {
+      const tIda = ida.durations && ida.durations[0] ? ida.durations[0][i] : null;
+      const tVuelta = vuelta.durations && vuelta.durations[i] ? vuelta.durations[i][0] : null;
+      if (tIda == null || tVuelta == null) return;
+      const extraSeg = Math.max(0, tIda + tVuelta - ultimaRuta.duracionSeg);
+      cacheDesvioSeg.set(p.clave, extraSeg);
+      aplicarDesvioMin(p.idx, p.g, extraSeg);
+    });
+  } catch (e) {
+    // Sin respuesta de OSRM se queda el desvío en km ya pintado
+  }
 }
 
 async function buscarRuta() {
@@ -415,6 +481,8 @@ async function buscarRuta() {
     ultimaRuta = await obtenerRuta(origen, destino);
     ultimaRuta.origenNombre = muniOrigen;
     ultimaRuta.destinoNombre = muniDestino;
+    ultimaRuta.origenCoord = origen;
+    ultimaRuta.destinoCoord = destino;
     pintarResultadosRuta();
   } catch (e) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_ruta)}</div>`;
