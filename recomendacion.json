@@ -10,13 +10,13 @@
    "Los precios están bajando: el diésel medio ha caído 7,7 céntimos en 9 días (ahora 1,617 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l y la 95 a 1,199 €/l.",
    "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
-   "En las noticias: «El Gobierno prevé prorrogar en enero la rebaja a la gasolina y el diésel, sin concretar aún los céntimos» (roams.es)."
+   "En las noticias: «Tensión en Oriente Medio dispara el precio del petróleo: Brent se acerca a los 88 dólares por barril» (Radio Agricultura)."
   ],
   "eu": [
    "Prezioak jaisten ari dira: batez besteko dieselak 7,7 zentimo egin du behera 9 egunetan (orain 1,617 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du eta 95a 1,199 €/l.",
    "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
-   "Albisteetan: «El Gobierno prevé prorrogar en enero la rebaja a la gasolina y el diésel, sin concretar aún los céntimos» (roams.es)."
+   "Albisteetan: «Tensión en Oriente Medio dispara el precio del petróleo: Brent se acerca a los 88 dólares por barril» (Radio Agricultura)."
   ]
  },
  "datos": {
@@ -35,6 +35,6 @@
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNY3pESk5jMW1nN0Rkd3l0Z20yLW02M1pWQl9oZTVwNXJ2TG9WellqVUNJRUlDSHpLTWVsX0ZFQUdyMWZ3Y1JLUW5kZnFRXzJfR3JWeS0yeEhMNVVLUkRCOTNDUlhScjVLTGV4Y1VBZlVrd0wzUF9JNEtWN2kyQzF6UjJxTG5sZ3gwWU03OWFrWHFNTEVoSFlNUnllblJhRWJxOThYVV9KeVZkcnM?oc=5"
+  "https://news.google.com/rss/articles/CBMi9wFBVV95cUxQbE5WUnQwU19HazhsWm5UNGRpTm12cWF6Y05mYm0ydWVqUEhIclJWeWNORnF3eDdfU2J6cGNYdm5HX1ZOajR1cjVMZVhEM0U5MVBCcEhfVGZTRXh0ajNtRGZpREExLUcyOUtHamlDaFpHLXphbmlKMDU4S01zVG5ZUGxXQzYza3lMRmMtY3hXc2t6a3R3X0QyOFV1RS1hVnJNZVQ5X3NsNlZFbnB3dUY1VkRKdHNwUTVOQ0lzeE1DODRMN1BGRG9CdTFtRlA3MDlRSlhwX0pDY2dFZDVsbHNkLVlhQ0N4UTAzV1VES3Y4X1M1M1N1RkZN?oc=5"
  ]
 }
