@@ -15,6 +15,9 @@ const TRAD = {
     error_con: "Konexio errorea.",
     navegar: "Nabigatu",
     distancia_fmt: "📍 {d} km-ra",
+    distancia_m_fmt: "📍 {d} m-ra",
+    minutos_fmt: "🚗 {min} min autoz",
+    calculando_distancias: "⏳ Errepideko distantziak kalkulatzen...",
     sin_resultados: "Ez da gasolindegirik aurkitu hautatutako erradioan.",
     municipio_no_valido: "Aukeratu zerrendako udalerri bat.",
     ubicacion_no_disponible: "Ezin izan da kokapena lortu. Bilatu udalerria eskuz.",
@@ -43,6 +46,9 @@ const TRAD = {
     error_con: "Error de conexión.",
     navegar: "Navegar",
     distancia_fmt: "📍 A {d} km",
+    distancia_m_fmt: "📍 A {d} m",
+    minutos_fmt: "🚗 {min} min en coche",
+    calculando_distancias: "⏳ Calculando distancias por carretera...",
     sin_resultados: "No se han encontrado gasolineras en el radio seleccionado.",
     municipio_no_valido: "Selecciona un municipio de la lista.",
     ubicacion_no_disponible: "No se ha podido obtener la ubicación. Busca el municipio manualmente.",
@@ -81,6 +87,9 @@ try {
 let latRef = null;
 let lonRef = null;
 let muniRef = null;
+// Minutos y km por carretera ya calculados con OSRM, por referencia y gasolinera
+const cacheMinutosSeg = new Map();
+let tokenMinutos = 0;
 let intervaloCuentaAtras = null;
 
 const pantallaInicio = document.getElementById("pantalla-inicio");
@@ -358,7 +367,66 @@ function sincronizarFiltrosUI() {
   });
 }
 
-function pintarResultados() {
+function textoDistanciaMin(dato) {
+  if (!dato) return "";
+  const min = Math.round(dato.seg / 60);
+  const km = dato.metros / 1000;
+  const distancia = km < 1
+    ? t().distancia_m_fmt.replace("{d}", Math.round(dato.metros / 10) * 10)
+    : t().distancia_fmt.replace("{d}", km.toFixed(2).replace(".", ","));
+  return " · " + distancia + " · "
+    + t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
+}
+
+// Tiempo y distancia por carretera de la referencia (ubicación actual o,
+// sin geolocalización, municipio seleccionado) a cada gasolinera candidata,
+// con la tabla de OSRM en tandas. Devuelve null si OSRM no responde.
+async function obtenerDatosCarretera(lista) {
+  if (latRef == null || lonRef == null) return null;
+  const claveBase = latRef.toFixed(3) + "," + lonRef.toFixed(3) + "|";
+  const datosCarretera = new Map();
+  const pendientes = [];
+  lista.forEach((g, idx) => {
+    const clave = claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5);
+    if (cacheMinutosSeg.has(clave)) {
+      datosCarretera.set(idx, cacheMinutosSeg.get(clave));
+    } else {
+      pendientes.push({ g, idx, clave });
+    }
+  });
+  if (!pendientes.length) return datosCarretera;
+
+  const tandas = [];
+  for (let i = 0; i < pendientes.length; i += 50) {
+    tandas.push(pendientes.slice(i, i + 50));
+  }
+  try {
+    await Promise.all(tandas.map(async tanda => {
+      const coordsEst = tanda.map(p => p.g.lon_num + "," + p.g.lat_num).join(";");
+      const idxs = tanda.map((_, j) => j + 1).join(";");
+      const url = "https://router.project-osrm.org/table/v1/driving/"
+        + lonRef + "," + latRef + ";" + coordsEst
+        + "?sources=0&destinations=" + idxs + "&annotations=duration,distance";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("OSRM " + res.status);
+      const payload = await res.json();
+      tanda.forEach((p, j) => {
+        const seg = payload.durations && payload.durations[0] ? payload.durations[0][j] : null;
+        const metros = payload.distances && payload.distances[0] ? payload.distances[0][j] : null;
+        if (seg == null || metros == null) return;
+        const dato = { seg, metros };
+        cacheMinutosSeg.set(p.clave, dato);
+        datosCarretera.set(p.idx, dato);
+      });
+    }));
+  } catch (e) {
+    return null;
+  }
+  return datosCarretera;
+}
+
+async function pintarResultados() {
+  const token = ++tokenMinutos;
   guardarEstado();
 
   if (!muniRef) {
@@ -377,7 +445,9 @@ function pintarResultados() {
 
   const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
 
-  const filtradas = datos
+  // Candidatas en línea recta dentro del radio: la distancia por carretera
+  // nunca es menor, así que ninguna que cumpla el radio por carretera queda fuera
+  const candidatas = datos
     .filter(g => !Number.isNaN(g.lat_num) && !Number.isNaN(g.lon_num))
     .map(g => ({
       ...g,
@@ -387,13 +457,35 @@ function pintarResultados() {
     .sort((a, b) => {
       const pa = Number.isFinite(a[colPrecio]) ? a[colPrecio] : Number.POSITIVE_INFINITY;
       const pb = Number.isFinite(b[colPrecio]) ? b[colPrecio] : Number.POSITIVE_INFINITY;
-
-      if (pa !== pb) {
-        return pa - pb;
-      }
-
+      if (pa !== pb) return pa - pb;
       return a.distancia - b.distancia;
     });
+
+  if (candidatas.length === 0) {
+    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
+    return;
+  }
+
+  // Distancia y minutos por carretera (OSRM); el radio también se aplica
+  // sobre los km por carretera, no sobre la línea recta
+  const claveBase = latRef.toFixed(3) + "," + lonRef.toFixed(3) + "|";
+  const hayPendientes = candidatas.some(g =>
+    !cacheMinutosSeg.has(claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5)));
+  if (hayPendientes) {
+    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().calculando_distancias)}</div>`;
+  }
+  const datosCarretera = await obtenerDatosCarretera(candidatas);
+  if (token !== tokenMinutos) return; // ya hay resultados más nuevos en pantalla
+
+  let filtradas = candidatas.map((g, idx) => ({
+    ...g,
+    carretera: datosCarretera ? datosCarretera.get(idx) || null : null
+  }));
+  if (datosCarretera) {
+    filtradas = filtradas.filter(g => g.carretera && g.carretera.metros / 1000 <= radioKm);
+  }
+  // Si OSRM no responde se muestran las candidatas sin distancia,
+  // nunca con la distancia en línea recta
 
   if (filtradas.length === 0) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
@@ -415,21 +507,16 @@ function pintarResultados() {
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`
       : "N/A";
-
     const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
       ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€`
       : "N/A";
-
-    const distancia = t().distancia_fmt.replace("{d}", g.distancia.toFixed(2));
-    
-    // API oficial de Google Maps para trazar direcciones (funciona en móvil y PC)
     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
 
     return `
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · ${escapeHtml(distancia)}</p>
+          <p class="municipio">${escapeHtml(g["Municipio"] || "")}${escapeHtml(textoDistanciaMin(g.carretera))}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean` : `Ahorras ${ahorro} € por repostaje`}</p>` : ""}
         </div>

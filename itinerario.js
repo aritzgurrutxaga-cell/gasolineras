@@ -11,7 +11,7 @@ const TRAD_RUTA = {
     cargando: "⏳ Ibilbidea kalkulatzen...",
     elige_ambos: "Aukeratu jatorria eta helmuga zerrendatik.",
     mismo_municipio: "Jatorria eta helmuga desberdinak izan behar dira.",
-    sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil. Handitu desbideratzea.",
+    sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil.",
     error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
     error_con: "Konexio errorea.",
     resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
@@ -36,7 +36,7 @@ const TRAD_RUTA = {
     cargando: "⏳ Calculando la ruta...",
     elige_ambos: "Elige origen y destino de la lista.",
     mismo_municipio: "El origen y el destino deben ser distintos.",
-    sin_resultados: "No se han encontrado gasolineras cerca de la ruta. Amplía el desvío.",
+    sin_resultados: "No se han encontrado gasolineras cerca de la ruta.",
     error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
     error_con: "Error de conexión.",
     resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
@@ -55,7 +55,9 @@ let datos = [];
 let municipios = [];
 let lang = "es";
 let tipoCombustible = "Diésel";
-let desvioKm = 2;
+// Corredor interno de búsqueda junto a la ruta (sin filtro visible:
+// el desvío que se muestra y cuenta es el de minutos extra)
+const desvioKm = 5;
 let ultimaRuta = null; // { puntos: [{lat, lon, km}], distanciaKm, duracionSeg, origen, destino }
 // Minutos extra de desvío ya calculados con OSRM, por ruta y gasolinera (segundos)
 const cacheDesvioSeg = new Map();
@@ -335,14 +337,13 @@ function pintarResultadosRuta() {
   const params = new URLSearchParams({
     origen: ultimaRuta.origenNombre || "",
     destino: ultimaRuta.destinoNombre || "",
-    combustible: tipoCombustible === "Diésel" ? "diesel" : "g95",
-    desvio: String(desvioKm)
+    combustible: tipoCombustible === "Diésel" ? "diesel" : "g95"
   });
   history.replaceState(null, "", location.pathname + "?" + params.toString());
   try {
     localStorage.setItem("ultima_ruta_gasolineras", JSON.stringify({
       origen: ultimaRuta.origenNombre, destino: ultimaRuta.destinoNombre,
-      combustible: tipoCombustible, desvio: desvioKm
+      combustible: tipoCombustible
     }));
   } catch (e) { /* silenciado */ }
 
@@ -519,7 +520,6 @@ async function cargarDatosRuta() {
           params.set("origen", guardada.origen);
           params.set("destino", guardada.destino);
           params.set("combustible", guardada.combustible === "G95" ? "g95" : "diesel");
-          params.set("desvio", String(guardada.desvio || 2));
         }
       } catch (e) { /* silenciado */ }
     }
@@ -530,12 +530,6 @@ async function cargarDatosRuta() {
       if (params.get("combustible") === "diesel") tipoCombustible = "Diésel";
       document.querySelectorAll(".fuel-btn").forEach(b =>
         b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
-      const desvio = Number(params.get("desvio"));
-      if ([1, 2, 5].includes(desvio)) {
-        desvioKm = desvio;
-        document.querySelectorAll(".desvio-btn").forEach(b =>
-          b.classList.toggle("active", Number(b.dataset.desvio) === desvioKm));
-      }
       buscarRuta();
     } else if (!inputOrigen.value && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(pos => {
@@ -591,15 +585,6 @@ document.querySelectorAll(".fuel-btn").forEach(btn => {
     document.querySelectorAll(".fuel-btn").forEach(b =>
       b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
     if (ultimaRuta) pintarResultadosRuta(); else guardarEstado();
-  });
-});
-
-document.querySelectorAll(".desvio-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    desvioKm = Number(btn.dataset.desvio);
-    document.querySelectorAll(".desvio-btn").forEach(b =>
-      b.classList.toggle("active", Number(b.dataset.desvio) === desvioKm));
-    if (ultimaRuta) pintarResultadosRuta();
   });
 });
 
