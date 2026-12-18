@@ -1,22 +1,22 @@
 {
  "estado": "espera",
- "fecha": "2026-12-17",
+ "fecha": "2026-12-18",
  "titulo": {
   "es": "💡 Nuestro consejo: Espera unos días",
   "eu": "💡 Gure aholkua: Itxaron egun batzuk"
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 7,7 céntimos en 9 días (ahora 1,617 €/l).",
+   "Los precios están bajando: el diésel medio ha caído 7,7 céntimos en 10 días (ahora 1,617 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l y la 95 a 1,199 €/l.",
    "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
-   "En las noticias: «Tensión en Oriente Medio dispara el precio del petróleo: Brent se acerca a los 88 dólares por barril» (Radio Agricultura)."
+   "En las noticias: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 7,7 zentimo egin du behera 9 egunetan (orain 1,617 €/l).",
+   "Prezioak jaisten ari dira: batez besteko dieselak 7,7 zentimo egin du behera 10 egunetan (orain 1,617 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du eta 95a 1,199 €/l.",
    "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
-   "Albisteetan: «Tensión en Oriente Medio dispara el precio del petróleo: Brent se acerca a los 88 dólares por barril» (Radio Agricultura)."
+   "Albisteetan: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
   ]
  },
  "datos": {
@@ -35,6 +35,6 @@
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMi9wFBVV95cUxQbE5WUnQwU19HazhsWm5UNGRpTm12cWF6Y05mYm0ydWVqUEhIclJWeWNORnF3eDdfU2J6cGNYdm5HX1ZOajR1cjVMZVhEM0U5MVBCcEhfVGZTRXh0ajNtRGZpREExLUcyOUtHamlDaFpHLXphbmlKMDU4S01zVG5ZUGxXQzYza3lMRmMtY3hXc2t6a3R3X0QyOFV1RS1hVnJNZVQ5X3NsNlZFbnB3dUY1VkRKdHNwUTVOQ0lzeE1DODRMN1BGRG9CdTFtRlA3MDlRSlhwX0pDY2dFZDVsbHNkLVlhQ0N4UTAzV1VES3Y4X1M1M1N1RkZN?oc=5"
+  "https://news.google.com/rss/articles/CBMigAFBVV95cUxQa2gxR1lMcVpMd0lNVnBqdUNUdlFqZ0YteUtfajMtMXVtWUtfNWpuNDhKdUZzY0d4MkVYenEzNUQxTFVZZ2diSEk2aUlVYlRZaDUtQ09kaVRqcXU0bzQwWlNuam8wWVhLbDJlSzZqYm1KVVJ6MjRsMU9ZX3lVMExPNQ?oc=5"
  ]
 }
