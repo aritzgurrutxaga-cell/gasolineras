@@ -10,13 +10,13 @@
    "Los precios están bajando: el diésel medio ha caído 7,7 céntimos en 10 días (ahora 1,617 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l y la 95 a 1,199 €/l.",
    "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
-   "En las noticias: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
+   "En las noticias: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ],
   "eu": [
    "Prezioak jaisten ari dira: batez besteko dieselak 7,7 zentimo egin du behera 10 egunetan (orain 1,617 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du eta 95a 1,199 €/l.",
    "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
-   "Albisteetan: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
+   "Albisteetan: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ]
  },
  "datos": {
@@ -35,6 +35,6 @@
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMigAFBVV95cUxQa2gxR1lMcVpMd0lNVnBqdUNUdlFqZ0YteUtfajMtMXVtWUtfNWpuNDhKdUZzY0d4MkVYenEzNUQxTFVZZ2diSEk2aUlVYlRZaDUtQ09kaVRqcXU0bzQwWlNuam8wWVhLbDJlSzZqYm1KVVJ6MjRsMU9ZX3lVMExPNQ?oc=5"
+  "https://news.google.com/rss/articles/CBMiakFVX3lxTFB6Z3ZsT09QWUtub2hHY1V6NGNpVWk0eTdwRHJYUTJEenpOVTBLQWVneXJ6bzNJa0MtTi1lSVl2OGs3Sk1fNGtBdEEtMUYxVGFaS0pfcWZ0ekY2S3hfM3ZSUFhRUlRELWo5LXc?oc=5"
  ]
 }
