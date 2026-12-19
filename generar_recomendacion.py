@@ -30,16 +30,16 @@ PROVINCIAS_EUSKADI = {"BIZKAIA", "GIPUZKOA", "ARABA/ÁLAVA"}
 
 TITULOS = {
     "espera": {
-        "es": "💡 Nuestro consejo: Espera unos días",
-        "eu": "💡 Gure aholkua: Itxaron egun batzuk",
+        "es": "Nuestro consejo: Espera unos días",
+        "eu": "Gure aholkua: Itxaron egun batzuk",
     },
     "reposta_hoy": {
-        "es": "💡 Nuestro consejo: Reposta cuanto antes",
-        "eu": "💡 Gure aholkua: Bete lehenbailehen",
+        "es": "Nuestro consejo: Reposta cuanto antes",
+        "eu": "Gure aholkua: Bete lehenbailehen",
     },
     "neutro": {
-        "es": "💡 Nuestro consejo: Reposta cuando lo necesites",
-        "eu": "💡 Gure aholkua: Bete behar duzunean",
+        "es": "Nuestro consejo: Reposta cuando lo necesites",
+        "eu": "Gure aholkua: Bete behar duzunean",
     },
 }
 

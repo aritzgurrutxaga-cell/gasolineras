@@ -1,12 +1,12 @@
 const TRAD = {
   eu: {
     subtitulo: "Konparatu prezioak eta aurreztu depositua betetzean.",
-    btn_inicio: "📍 Erakutsi gasolindegiak",
+    btn_inicio: "Erakutsi gasolindegiak",
     btn_inicio_sub: "Gomendagarria da kokapena onartzea bilatzeko",
     localizando: "⏳ Kokapena bilatzen...",
     localizando_countdown: "⏳ Kokapena bilatzen... {s} segundo",
     localizando_countdown_plural: "⏳ Kokapena bilatzen... {s} segundo",
-    escribe_muni: "📍 Idatzi zure udalerria:",
+    escribe_muni: "Idatzi zure udalerria:",
     placeholder: "Bilatu...",
     btn_confirmar: "🔍 Bilatu",
     titulo_buscar: "Bilatu",
@@ -14,9 +14,9 @@ const TRAD = {
     seleccione_municipio: "Hautatu udalerri bat.",
     error_con: "Konexio errorea.",
     navegar: "Nabigatu",
-    distancia_fmt: "📍 {d} km-ra",
-    distancia_m_fmt: "📍 {d} m-ra",
-    minutos_fmt: "🚗 {min} min autoz",
+    distancia_fmt: "{d} km-ra",
+    distancia_m_fmt: "{d} m-ra",
+    minutos_fmt: "{min} min autoz",
     calculando_distancias: "⏳ Errepideko distantziak kalkulatzen...",
     sin_resultados: "Ez da gasolindegirik aurkitu hautatutako erradioan.",
     municipio_no_valido: "Aukeratu zerrendako udalerri bat.",
@@ -24,20 +24,20 @@ const TRAD = {
     pwa_desc: "Instalatu aplikazioa esperientzia hobea izateko.",
     pwa_desc_ios: "Ukitu Partekatu ikonoa eta hautatu 'Gehitu hasierako pantailan' aplikazioa instalatzeko.",
     pwa_btn: "Instalatu",
-    tab_cerca: "⛽ Nire inguruan",
-    tab_itinerario: "🛣️ Ibilbidea",
+    tab_cerca: "Nire inguruan",
+    tab_itinerario: "Ibilbidea",
     pie_telegram: "🔔 Telegram alertak",
     pie_precios: "Prezioak udalerrika",
     pie_privacidad: "Pribatutasuna eta cookieak"
   },
   es: {
     subtitulo: "Compara precios en tiempo real y ahorra en cada repostaje.",
-    btn_inicio: "📍 Mostrar gasolineras",
+    btn_inicio: "Mostrar gasolineras",
     btn_inicio_sub: "Es recomendable permitir la ubicación para buscar",
     localizando: "⏳ Localizando...",
     localizando_countdown: "⏳ Localizando... {s} segundo",
     localizando_countdown_plural: "⏳ Localizando... {s} segundos",
-    escribe_muni: "📍 Escribe tu municipio:",
+    escribe_muni: "Escribe tu municipio:",
     placeholder: "Buscar...",
     btn_confirmar: "✅ Confirmar selección",
     titulo_buscar: "Buscar",
@@ -45,9 +45,9 @@ const TRAD = {
     seleccione_municipio: "Seleccione un municipio.",
     error_con: "Error de conexión.",
     navegar: "Navegar",
-    distancia_fmt: "📍 A {d} km",
-    distancia_m_fmt: "📍 A {d} m",
-    minutos_fmt: "🚗 {min} min en coche",
+    distancia_fmt: "A {d} km",
+    distancia_m_fmt: "A {d} m",
+    minutos_fmt: "{min} min en coche",
     calculando_distancias: "⏳ Calculando distancias por carretera...",
     sin_resultados: "No se han encontrado gasolineras en el radio seleccionado.",
     municipio_no_valido: "Selecciona un municipio de la lista.",
@@ -55,13 +55,23 @@ const TRAD = {
     pwa_desc: "Instala la aplicación para una mejor experiencia.",
     pwa_desc_ios: "Toca el icono de Compartir y selecciona Añadir a la pantalla de inicio para instalar la app.",
     pwa_btn: "Instalar",
-    tab_cerca: "⛽ Cerca de mí",
-    tab_itinerario: "🛣️ Itinerario",
+    tab_cerca: "Cerca de mí",
+    tab_itinerario: "Itinerario",
     pie_telegram: "🔔 Alertas en Telegram",
     pie_precios: "Precios por municipio",
     pie_privacidad: "Privacidad y cookies"
   }
 };
+
+const ICONOS = {
+  fuel: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  car: '<path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v5h-2.5"/><path d="M3 12v5h2.5"/><path d="M7.5 17h9"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>'
+};
+function iconoSvg(nombre, size) {
+  return '<svg class="icono-svg" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+}
 
 let datos = [];
 let municipios = [];
@@ -171,8 +181,8 @@ function aplicarIdioma() {
 
   const tabCerca = document.getElementById("tab-cerca");
   const tabItinerario = document.getElementById("tab-itinerario");
-  if (tabCerca) tabCerca.textContent = t().tab_cerca;
-  if (tabItinerario) tabItinerario.textContent = t().tab_itinerario;
+  if (tabCerca) tabCerca.innerHTML = iconoSvg("fuel", 18) + "<span>" + escapeHtml(t().tab_cerca) + "</span>";
+  if (tabItinerario) tabItinerario.innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().tab_itinerario) + "</span>";
   const pieTelegram = document.getElementById("pie-telegram");
   const piePrecios = document.getElementById("pie-precios");
   const piePrivacidad = document.getElementById("pie-privacidad");
@@ -180,9 +190,9 @@ function aplicarIdioma() {
   if (piePrecios) piePrecios.textContent = t().pie_precios;
   if (piePrivacidad) piePrivacidad.textContent = t().pie_privacidad;
   subtitulo.textContent = t().subtitulo;
-  btnUbicacionText.textContent = t().btn_inicio;
+  btnUbicacionText.innerHTML = iconoSvg("pin", 18) + "<span>" + escapeHtml(t().btn_inicio) + "</span>";
   btnUbicacionSub.textContent = t().btn_inicio_sub;
-  textoMunicipio.textContent = t().escribe_muni;
+  textoMunicipio.innerHTML = iconoSvg("pin", 14) + "<span>" + escapeHtml(t().escribe_muni) + "</span>";
   inputMunicipio.placeholder = t().placeholder;
   btnConfirmar.textContent = t().btn_confirmar;
 
@@ -375,8 +385,8 @@ function textoDistanciaMin(dato) {
     ? t().distancia_m_fmt.replace("{d}", Math.round(dato.metros / 10) * 10)
     : t().distancia_fmt.replace("{d}", km.toFixed(2).replace(".", ","));
   const minutos = t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
-  const bloque = txt => `<span class="nowrap">·\u00A0${escapeHtml(txt).replace(/ /g, "\u00A0")}</span>`;
-  return " " + bloque(distancia) + " " + bloque(minutos);
+  const bloque = (icono, txt) => `<span class="nowrap con-icono meta-icono">·${iconoSvg(icono, 14)}<span>${escapeHtml(txt).replace(/ /g, "\u00A0")}</span></span>`;
+  return " " + bloque("pin", distancia) + " " + bloque("car", minutos);
 }
 
 // Tiempo y distancia por carretera de la referencia (ubicación actual o,
@@ -526,7 +536,7 @@ async function pintarResultados() {
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}
           <div class="precio-grande">${precioGrande}</div>
-          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>
+          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>
         </div>
       </article>
     `;
@@ -712,7 +722,7 @@ btnEs.addEventListener("click", () => {
 btnUbicacion.addEventListener("click", iniciarGeolocalizacion);
 
 inputMunicipio.addEventListener("input", () => {
-  textoMunicipio.textContent = t().escribe_muni;
+  textoMunicipio.innerHTML = iconoSvg("pin", 14) + "<span>" + escapeHtml(t().escribe_muni) + "</span>";
   pintarSugerencias(inputMunicipio, sugerenciasMunicipio);
 });
 

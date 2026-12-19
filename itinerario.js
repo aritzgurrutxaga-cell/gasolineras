@@ -1,12 +1,12 @@
 const TRAD_RUTA = {
   eu: {
-    tab_cerca: "⛽ Nire inguruan",
-    tab_itinerario: "🛣️ Ibilbidea",
+    tab_cerca: "Nire inguruan",
+    tab_itinerario: "Ibilbidea",
     subtitulo: "Gasolindegi merkeenak bidean.",
     origen: "Jatorria",
     destino: "Helmuga",
     placeholder: "Bilatu...",
-    btn_ruta: "🛣️ Bilatu bidean",
+    btn_ruta: "Bilatu bidean",
     titulo_resultados: "Emaitzak",
     cargando: "⏳ Ibilbidea kalkulatzen...",
     elige_ambos: "Aukeratu jatorria eta helmuga zerrendatik.",
@@ -15,9 +15,9 @@ const TRAD_RUTA = {
     error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
     error_con: "Konexio errorea.",
     resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
-    desde_salida: "📍 Irteeratik {km} km-ra · {d} km-ko desbideratzea",
-    desde_salida_min: "📍 Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
-    desde_salida_sin: "📍 Irteeratik {km} km-ra · desbideratzerik gabe",
+    desde_salida: "Irteeratik {km} km-ra · {d} km-ko desbideratzea",
+    desde_salida_min: "Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
+    desde_salida_sin: "Irteeratik {km} km-ra · desbideratzerik gabe",
     navegar: "Nabigatu",
     mas_barata: "Merkeena",
     pie_telegram: "🔔 Telegram alertak",
@@ -25,13 +25,13 @@ const TRAD_RUTA = {
     pie_privacidad: "Pribatutasuna eta cookieak"
   },
   es: {
-    tab_cerca: "⛽ Cerca de mí",
-    tab_itinerario: "🛣️ Itinerario",
+    tab_cerca: "Cerca de mí",
+    tab_itinerario: "Itinerario",
     subtitulo: "Las gasolineras más baratas por el camino.",
     origen: "Origen",
     destino: "Destino",
     placeholder: "Buscar...",
-    btn_ruta: "🛣️ Buscar por el camino",
+    btn_ruta: "Buscar por el camino",
     titulo_resultados: "Resultados",
     cargando: "⏳ Calculando la ruta...",
     elige_ambos: "Elige origen y destino de la lista.",
@@ -40,9 +40,9 @@ const TRAD_RUTA = {
     error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
     error_con: "Error de conexión.",
     resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
-    desde_salida: "📍 A {km} km de la salida · desvío de {d} km",
-    desde_salida_min: "📍 A {km} km de la salida · desvío de +{min} min",
-    desde_salida_sin: "📍 A {km} km de la salida · sin desvío",
+    desde_salida: "A {km} km de la salida · desvío de {d} km",
+    desde_salida_min: "A {km} km de la salida · desvío de +{min} min",
+    desde_salida_sin: "A {km} km de la salida · sin desvío",
     navegar: "Navegar",
     mas_barata: "La más barata",
     pie_telegram: "🔔 Alertas en Telegram",
@@ -50,6 +50,16 @@ const TRAD_RUTA = {
     pie_privacidad: "Privacidad y cookies"
   }
 };
+
+const ICONOS = {
+  fuel: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  car: '<path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v5h-2.5"/><path d="M3 12v5h2.5"/><path d="M7.5 17h9"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>'
+};
+function iconoSvg(nombre, size) {
+  return '<svg class="icono-svg" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+}
 
 let datos = [];
 let municipios = [];
@@ -142,8 +152,8 @@ function aplicarIdioma() {
   document.documentElement.lang = lang;
   btnEu.classList.toggle("active", lang === "eu");
   btnEs.classList.toggle("active", lang === "es");
-  $("tab-cerca").textContent = t().tab_cerca;
-  $("tab-itinerario").textContent = t().tab_itinerario;
+  $("tab-cerca").innerHTML = iconoSvg("fuel", 18) + "<span>" + escapeHtml(t().tab_cerca) + "</span>";
+  $("tab-itinerario").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().tab_itinerario) + "</span>";
   $("pie-telegram").textContent = t().pie_telegram;
   $("pie-precios").textContent = t().pie_precios;
   $("pie-privacidad").textContent = t().pie_privacidad;
@@ -152,7 +162,7 @@ function aplicarIdioma() {
   $("label-destino").textContent = t().destino;
   inputOrigen.placeholder = t().placeholder;
   inputDestino.placeholder = t().placeholder;
-  $("btn-ruta").textContent = t().btn_ruta;
+  $("btn-ruta").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().btn_ruta) + "</span>";
   $("titulo-resultados-ruta").textContent = t().titulo_resultados;
   if (ultimaRuta) pintarResultadosRuta();
 }
@@ -360,7 +370,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
     const esMasBarata = g[colPrecio] === precioMin;
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
     return { marker, precio, esMasBarata, conPrecio: false };
   });
 
@@ -375,10 +385,11 @@ function formatoDuracion(seg) {
 }
 
 // Cada tramo (pin/distancia y desvío) baja entero de línea:
-// ni el 📍 ni el separador quedan colgados al final.
+// ni el ni el separador quedan colgados al final.
 function formatearDetalleRuta(texto) {
-  return texto.split(" · ").map((parte, i) =>
-    `<span class="nowrap">${i ? "·\u00A0" : ""}${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
+  return texto.split(" · ").map((parte, i) => i === 0
+    ? `<span class="nowrap con-icono meta-icono">${iconoSvg("pin", 14)}<span>${escapeHtml(parte).replace(/ /g, "\u00A0")}</span></span>`
+    : `<span class="nowrap">·\u00A0${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
   ).join(" ");
 }
 
@@ -452,7 +463,7 @@ function pintarResultadosRuta() {
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : `<span class="badge-hueco"></span>`}
           <div class="precio-grande">${precioGrande}</div>
-          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>
+          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>
         </div>
       </article>
     `;

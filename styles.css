@@ -910,3 +910,13 @@ body {
   .pagina-itinerario .zona-filtros { padding: 0.55rem; }
   .pagina-itinerario .btn-principal.compacto { margin-top: 0.2rem; }
 }
+
+/* Iconos SVG profesionales 19/12/2026: sustituyen emojis, sin cambiar alturas. */
+.icono-svg { flex-shrink: 0; }
+.tab { gap: 6px; }
+.con-icono { display: inline-flex; align-items: center; gap: 6px; }
+.meta-icono .icono-svg { color: #64748b; }
+#btn-ruta { flex-direction: row; }
+#btn-ubicacion-text, #texto-municipio { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.recomendacion-titulo { display: inline-flex; align-items: center; gap: 6px; }
+.recomendacion-titulo .icono-svg { color: #f87171; }
