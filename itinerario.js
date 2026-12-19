@@ -157,6 +157,7 @@ function aplicarIdioma() {
   $("pie-telegram").textContent = t().pie_telegram;
   $("pie-precios").textContent = t().pie_precios;
   $("pie-privacidad").textContent = t().pie_privacidad;
+  document.querySelectorAll(".fuel-btn").forEach(btn => { if (btn.dataset.fuel === "Diésel") btn.textContent = lang === "eu" ? "Diesel" : "Diésel"; });
   $("subtitulo-itinerario").textContent = t().subtitulo;
   $("label-origen").textContent = t().origen;
   $("label-destino").textContent = t().destino;
@@ -389,8 +390,8 @@ function formatoDuracion(seg) {
 function formatearDetalleRuta(texto) {
   return texto.split(" · ").map((parte, i) => i === 0
     ? `<span class="nowrap con-icono meta-icono">${iconoSvg("pin", 14)}<span>${escapeHtml(parte).replace(/ /g, "\u00A0")}</span></span>`
-    : `<span class="nowrap">·\u00A0${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
-  ).join(" ");
+    : `<span class="nowrap">${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
+  ).join("");
 }
 
 function pintarResultadosRuta() {
@@ -456,8 +457,8 @@ function pintarResultadosRuta() {
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · <span data-desvio-idx="${idx}">${formatearDetalleRuta(detalle)}</span></p>
-          <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
+          <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle" data-desvio-idx="${idx}">${formatearDetalleRuta(detalle)}</span></p>
+          <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez bestekoaren aldean)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">

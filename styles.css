@@ -920,3 +920,10 @@ body {
 #btn-ubicacion-text, #texto-municipio { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 .recomendacion-titulo { display: inline-flex; align-items: center; gap: 6px; }
 .recomendacion-titulo .icono-svg { color: #f87171; }
+
+
+/* Micro-fixes EUS/tarjeta 19/12/2026: metadatos con gap (sin · al inicio
+   de línea al saltar) y aire entre ahorro y botón Navegar/Nabigatu. */
+.meta-linea { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; }
+.meta-detalle { display: contents; }
+.gasolinera-card { column-gap: 12px; }

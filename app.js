@@ -189,6 +189,7 @@ function aplicarIdioma() {
   if (pieTelegram) pieTelegram.textContent = t().pie_telegram;
   if (piePrecios) piePrecios.textContent = t().pie_precios;
   if (piePrivacidad) piePrivacidad.textContent = t().pie_privacidad;
+  document.querySelectorAll(".fuel-btn").forEach(btn => { if (btn.dataset.fuel === "Diésel") btn.textContent = lang === "eu" ? "Diesel" : "Diésel"; });
   subtitulo.textContent = t().subtitulo;
   btnUbicacionText.innerHTML = iconoSvg("pin", 18) + "<span>" + escapeHtml(t().btn_inicio) + "</span>";
   btnUbicacionSub.textContent = t().btn_inicio_sub;
@@ -385,8 +386,8 @@ function textoDistanciaMin(dato) {
     ? t().distancia_m_fmt.replace("{d}", Math.round(dato.metros / 10) * 10)
     : t().distancia_fmt.replace("{d}", km.toFixed(2).replace(".", ","));
   const minutos = t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
-  const bloque = (icono, txt) => `<span class="nowrap con-icono meta-icono">·${iconoSvg(icono, 14)}<span>${escapeHtml(txt).replace(/ /g, "\u00A0")}</span></span>`;
-  return " " + bloque("pin", distancia) + " " + bloque("car", minutos);
+  const bloque = (icono, txt) => `<span class="nowrap con-icono meta-icono">${iconoSvg(icono, 14)}<span>${escapeHtml(txt).replace(/ /g, "\u00A0")}</span></span>`;
+  return bloque("pin", distancia) + bloque("car", minutos);
 }
 
 // Tiempo y distancia por carretera de la referencia (ubicación actual o,
@@ -529,8 +530,8 @@ async function pintarResultados() {
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")}${textoDistanciaMin(g.carretera)}</p>
-          <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
+          <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
+          <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez bestekoaren aldean)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">

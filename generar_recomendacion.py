@@ -39,7 +39,7 @@ TITULOS = {
     },
     "neutro": {
         "es": "Nuestro consejo: Reposta cuando lo necesites",
-        "eu": "Gure aholkua: Bete behar duzunean",
+        "eu": "Gure aholkua: Behar duzunean bete",
     },
 }
 
