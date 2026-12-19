@@ -368,9 +368,9 @@ function pintarResultadosRuta() {
   const listaVisible = lista.slice(0, 50);
   resultadosRuta.innerHTML = listaVisible.map((g, idx) => {
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
-      ? `${escapeHtml(g["Precio Gasoleo A"])}€` : "N/A";
+      ? `${escapeHtml(g["Precio Gasoleo A"])}\u00A0€` : "N/A";
     const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
-      ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€` : "N/A";
+      ? `${escapeHtml(g["Precio Gasolina 95 E5"])}\u00A0€` : "N/A";
     const esMasBarata = g[colPrecio] === precioMin;
     const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
       ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
@@ -381,7 +381,7 @@ function pintarResultadosRuta() {
     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
 
     const precioGrande = Number.isFinite(g[colPrecio])
-      ? g[colPrecio].toFixed(3).replace(".", ",") + " €"
+      ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L"
       : "N/A";
 
     return `

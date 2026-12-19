@@ -857,3 +857,23 @@ body {
   padding: 0.8rem 1rem 0.8rem 2rem; font-size: 0.92rem; line-height: 1.5; color: #334155; text-align: left;
 }
 .recomendacion-puntos li { margin: 0.25rem 0; }
+
+/* Micro-pulido visual 19/12/2026: ritmo vertical compacto en móvil
+   para que la primera tarjeta entre entera; sin cambios de datos. */
+.lang { border-bottom: 2px solid transparent; padding-bottom: 5px; }
+.lang.active { border-bottom-color: #ef4444; }
+@media (max-width: 520px) {
+  .app { padding-top: 0.55rem; }
+  .header-top { margin-bottom: 2px; }
+  .titulo-cabecera { font-size: clamp(30px, 8.5vw, 40px); margin: 0.1rem 0 0.45rem; }
+  .tabs { margin-bottom: 0.4rem; }
+  .tab { min-height: 40px; }
+  .recomendacion { margin-bottom: 0.5rem; }
+  .recomendacion-btn { min-height: 40px; padding: 0.42rem 0.8rem; }
+  .cabecera-buscar { margin-bottom: 0.35rem; }
+  .zona-filtros { padding: 0.65rem; gap: 8px; margin-bottom: 0.7rem; }
+  .filtros-grid { gap: 6px; }
+  .radio-btn, .fuel-btn { min-height: 36px; }
+  .cabecera-resultados { margin-top: 0; padding-top: 0.55rem; margin-bottom: 0.45rem; }
+  .precio-grande { white-space: nowrap; font-size: 1.22rem; }
+}
