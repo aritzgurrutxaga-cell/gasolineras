@@ -1,21 +1,21 @@
 {
- "estado": "espera",
- "fecha": "2026-12-18",
+ "estado": "neutro",
+ "fecha": "2026-12-19",
  "titulo": {
-  "es": "💡 Nuestro consejo: Espera unos días",
-  "eu": "💡 Gure aholkua: Itxaron egun batzuk"
+  "es": "💡 Nuestro consejo: Reposta cuando lo necesites",
+  "eu": "💡 Gure aholkua: Bete behar duzunean"
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 8,3 céntimos en 10 días (ahora 1,611 €/l).",
+   "Los precios están bajando: el diésel medio ha caído 2,7 céntimos en 4 días (ahora 1,611 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l y la 95 a 1,199 €/l.",
-   "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
+   "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
    "En las noticias: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 8,3 zentimo egin du behera 10 egunetan (orain 1,611 €/l).",
+   "Prezioak jaisten ari dira: batez besteko dieselak 2,7 zentimo egin du behera 4 egunetan (orain 1,611 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du eta 95a 1,199 €/l.",
-   "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
+   "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
    "Albisteetan: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ]
  },
