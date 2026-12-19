@@ -1005,19 +1005,16 @@ body {
   .pagina-itinerario .app { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 }
 .pagina-itinerario .zona-filtros { background: transparent; border: none; box-shadow: none; padding: 0; }
-.pagina-itinerario .filtros-grid .radio-group {
-  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 3px; gap: 3px;
-}
-.pagina-itinerario .fuel-btn { border: none; border-radius: 9px; background: transparent; }
-.pagina-itinerario .fuel-btn.active { background: rgba(239, 68, 68, 0.1); }
 
 /* Cierre visual y paridad 19/12/2026: selector combustible unificado,
    título a 2 líneas, resumen en 1 línea y mapa más despejado. */
-/* Selector municipios Cerca de mí 19/12/2026: mismo estilo exacto
-   del selector de combustible de Itinerario en todos sus botones
-   (5/10/20 km y Diésel/G95). */
+/* Selectores segmentados 19/12/2026: una sola definición para
+   Itinerario y Cerca de mí (5/10/20 km y Diésel/G95), con el
+   contenedor blanco y borde de Itinerario. Así el rojo activo
+   translúcido se compone sobre el mismo fondo en ambas pestañas
+   y se ve exactamente igual. */
 .fuel-group, .radio-group {
-  background: #f1f5f9; border: none; border-radius: 12px;
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
   padding: 3px; gap: 3px;
 }
 .fuel-group .fuel-btn, .radio-group .radio-btn, .radio-group .fuel-btn {
