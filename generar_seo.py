@@ -89,15 +89,17 @@ PIE = """
 """
 
 
-def tarjeta(g, destacada=False, diesel_max=None):
+def tarjeta(g, destacada=False, diesel_medio=None):
     diesel = precio(g.get("Precio Gasoleo A"))
     g95 = precio(g.get("Precio Gasolina 95 E5"))
     lat = str(g.get("Latitud", "")).replace(",", ".")
     lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
     badge = '<span class="badge-barata">La más barata</span>' if destacada else '<span class="badge-hueco"></span>'
+    # Ahorro frente a la media, no frente a la más cara: contra el
+    # máximo la cifra salía inflada.
     ahorro = ""
-    if diesel and diesel_max and diesel_max > diesel:
-        ahorro = f'<p class="ahorro">Ahorras {(diesel_max - diesel) * 60:.2f} € por repostaje</p>'.replace(".", ",")
+    if diesel and diesel_medio and diesel_medio > diesel:
+        ahorro = f'<p class="ahorro">Ahorras {(diesel_medio - diesel) * 60:.2f} € por repostaje frente a la media</p>'.replace(".", ",")
     return f"""<article class="gasolinera-card{' destacada' if destacada else ''}">
 <div>
 <h3>{escape(g.get('Rótulo') or '')}</h3>
@@ -152,9 +154,10 @@ def main():
 <h2 style="text-align:center">Gasolineras en {escape(muni)} ({escape(nombre_prov)})</h2>
 <p class="subtitulo">Diésel desde {fmt(diesel_min)} · Gasolina 95 desde {fmt(g95_min)} · Actualizado el {fecha_txt}</p>
 """
-        diesel_max = max([precio(g.get("Precio Gasoleo A")) or 0 for g in lista], default=None)
+        precios_diesel = [v for v in (precio(g.get("Precio Gasoleo A")) for g in lista) if v]
+        diesel_medio = sum(precios_diesel) / len(precios_diesel) if precios_diesel else None
         for i, g in enumerate(lista):
-            html += tarjeta(g, destacada=(i == 0), diesel_max=diesel_max)
+            html += tarjeta(g, destacada=(i == 0), diesel_medio=diesel_medio)
         html += f"""<p class="texto-centro">¿Vas de viaje? Mira las <a href="/itinerario.html">gasolineras más baratas por el camino</a> o busca <a href="/">cerca de ti</a>.</p>
 <p class="texto-centro"><a href="/precios/{slug(nombre_prov)}/">Todas las gasolineras de {escape(nombre_prov)}</a></p>
 </section>"""
@@ -177,9 +180,10 @@ def main():
 <h2 style="text-align:center">Gasolineras más baratas en {escape(nombre_prov)}</h2>
 <p class="subtitulo">Actualizado el {fecha_txt}</p>
 """
-        diesel_max = max([precio(g.get("Precio Gasoleo A")) or 0 for g in lista], default=None)
+        precios_diesel = [v for v in (precio(g.get("Precio Gasoleo A")) for g in lista) if v]
+        diesel_medio = sum(precios_diesel) / len(precios_diesel) if precios_diesel else None
         for i, g in enumerate(ordenadas):
-            html += tarjeta(g, destacada=(i == 0), diesel_max=diesel_max)
+            html += tarjeta(g, destacada=(i == 0), diesel_medio=diesel_medio)
         html += '<div class="cabecera-resultados"><span>Precios por municipio</span></div><p class="texto-centro">'
         html += " · ".join(
             f'<a href="{r}">{escape(m)}</a>' for m, r, _ in sorted(enlaces_provincia[prov])

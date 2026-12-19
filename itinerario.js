@@ -351,8 +351,11 @@ function pintarResultadosRuta() {
   const precioMin = lista.length
     ? Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity))
     : Infinity;
-  const precioMax = lista.length
-    ? Math.max(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : -Infinity))
+  // Ahorro frente a la media de la ruta, no frente a la más cara:
+  // contra el máximo la cifra salía inflada.
+  const preciosRuta = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+  const precioMedio = preciosRuta.length
+    ? preciosRuta.reduce((s, p) => s + p, 0) / preciosRuta.length
     : -Infinity;
 
   pintarMapa(lista, precioMin, colPrecio);
@@ -369,8 +372,8 @@ function pintarResultadosRuta() {
     const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
       ? `${escapeHtml(g["Precio Gasolina 95 E5"])}€` : "N/A";
     const esMasBarata = g[colPrecio] === precioMin;
-    const ahorro = Number.isFinite(g[colPrecio]) && precioMax > g[colPrecio]
-      ? ((precioMax - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
+    const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
+      ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
       : null;
     const detalle = t().desde_salida
       .replace("{km}", Math.round(g.kmEnRuta))
@@ -387,7 +390,7 @@ function pintarResultadosRuta() {
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")} · <span data-desvio-idx="${idx}">${escapeHtml(detalle)}</span></p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean` : `Ahorras ${ahorro} € por repostaje`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean (batez bestekoaren aldean)` : `Ahorras ${ahorro} € por repostaje frente a la media`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : `<span class="badge-hueco"></span>`}

@@ -494,15 +494,17 @@ async function pintarResultados() {
 
   const preciosValidos = filtradas.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
   const precioMin = Math.min(...preciosValidos);
-  const precioMax = Math.max(...preciosValidos);
+  // Ahorro frente a la media de la lista, no frente a la más cara:
+  // contra el máximo la cifra salía inflada.
+  const precioMedio = preciosValidos.reduce((s, p) => s + p, 0) / preciosValidos.length;
 
   resultados.innerHTML = filtradas.map(g => {
     const esMasBarata = g[colPrecio] === precioMin;
     const precioGrande = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + " €"
       : "N/A";
-    const ahorro = Number.isFinite(g[colPrecio]) && precioMax > g[colPrecio]
-      ? ((precioMax - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
+    const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
+      ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
       : null;
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}€`
@@ -518,7 +520,7 @@ async function pintarResultados() {
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio">${escapeHtml(g["Municipio"] || "")}${escapeHtml(textoDistanciaMin(g.carretera))}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean` : `Ahorras ${ahorro} € por repostaje`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean (batez bestekoaren aldean)` : `Ahorras ${ahorro} € por repostaje frente a la media`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}
