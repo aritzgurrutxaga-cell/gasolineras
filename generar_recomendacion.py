@@ -62,6 +62,32 @@ def estadisticas(gasolineras):
     }
 
 
+def mas_barata(gasolineras, campo):
+    """(precio, rótulo, municipio, empates) de la más barata; None si no hay."""
+    candidatas = []
+    for g in gasolineras:
+        p = precio(g.get(campo))
+        if p:
+            candidatas.append((p, g))
+    if not candidatas:
+        return None
+    minimo = min(p for p, _ in candidatas)
+    ganadoras = [g for p, g in candidatas if p == minimo]
+    g = ganadoras[0]
+    return minimo, (g.get("Rótulo") or "").strip(), (g.get("Municipio") or "").strip(), len(ganadoras) - 1
+
+
+def donde(ganadora, idioma):
+    """« (Rótulo, Municipio)» y, si hay empate, cuántas más comparten precio."""
+    if not ganadora or not ganadora[1]:
+        return ""
+    _, rotulo, municipio, empates = ganadora
+    sitio = f"{rotulo}, {municipio}" if municipio else rotulo
+    if empates:
+        sitio += f" y {empates} más" if idioma == "es" else f" eta beste {empates}"
+    return f" ({sitio})"
+
+
 def cargar_json(ruta, defecto):
     try:
         with open(ruta, encoding="utf-8") as f:
@@ -254,11 +280,14 @@ def main():
             f"Gaur batez besteko diesela {fmt(espana['diesel_medio'])} €/l dago eta 95 gasolina {fmt(espana['g95_media'])} €/l."
         )
 
+    gasolineras_euskadi = [g for g in datos if g.get("Provincia") in PROVINCIAS_EUSKADI]
+    diesel_barata = mas_barata(gasolineras_euskadi, "Precio Gasoleo A")
+    g95_barata = mas_barata(gasolineras_euskadi, "Precio Gasolina 95 E5")
     puntos_es.append(
-        f"La gasolinera más barata de Euskadi tiene el diésel a {fmt(euskadi['diesel_minimo'])} €/l y la 95 a {fmt(euskadi['g95_minima'])} €/l."
+        f"La gasolinera más barata de Euskadi tiene el diésel a {fmt(euskadi['diesel_minimo'])} €/l{donde(diesel_barata, 'es')} y la 95 a {fmt(euskadi['g95_minima'])} €/l{donde(g95_barata, 'es')}."
     )
     puntos_eu.append(
-        f"Euskadiko gasolindegi merkeenak diesela {fmt(euskadi['diesel_minimo'])} €/l du eta 95a {fmt(euskadi['g95_minima'])} €/l."
+        f"Euskadiko gasolindegi merkeenak diesela {fmt(euskadi['diesel_minimo'])} €/l du{donde(diesel_barata, 'eu')} eta 95a {fmt(euskadi['g95_minima'])} €/l{donde(g95_barata, 'eu')}."
     )
 
     if estado == "espera":
