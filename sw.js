@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gasolina-v6';
+const CACHE_NAME = 'gasolina-v7';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=78',
-  './app.js?v=50',
+  './app.js?v=51',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -27,6 +27,12 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
+
+  // Solo mismo origen: los tiles del mapa, Leaflet (CDN), OSRM y demás
+  // peticiones externas van directas a la red. Interceptarlas con
+  // caché-primero puede servir respuestas opacas viejas o rotas y
+  // dejar el mapa sin tiles.
+  if (url.origin !== self.location.origin) return;
   const esPagina = event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   const esPrecios = url.pathname.includes('precios_gasolineras.json');
 

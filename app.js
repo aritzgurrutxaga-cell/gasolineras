@@ -544,6 +544,8 @@ function iconoPuntoCerca() {
 // de 5 km si es otra, y el resto por precio ascendente.
 function actualizarPastillasCerca() {
   if (!mapaCerca || !marcadoresCerca.length) return;
+  // Sin vista válida (zoom NaN) no hay proyección: no tocar nada.
+  if (!Number.isFinite(mapaCerca.getZoom())) return;
   const colocadas = [];
   const ancho = 68, alto = 32;
   marcadoresCerca.forEach(m => {
@@ -567,6 +569,40 @@ function actualizarPastillasCerca() {
 }
 
 let intentandoLeaflet = false;
+let capaTilesCerca = null;
+let tilesConRespaldo = false;
+
+// Zoom de reserva por radio, por si el encuadre por límites fallara:
+// el mapa nunca debe quedarse sin vista (gris, sin tiles ni capas).
+function zoomReservaCerca() {
+  return radioKm <= 5 ? 11 : (radioKm <= 10 ? 10 : 9);
+}
+
+// Límites del anillo activo calculados a mano desde el centro, sin
+// depender de circle.getBounds() ni de la proyección del mapa.
+function limitesAnilloCerca() {
+  const dLat = radioKm / 111.32;
+  const dLon = radioKm / (111.32 * Math.max(0.2, Math.cos(latRef * Math.PI / 180)));
+  return [[latRef - dLat, lonRef - dLon], [latRef + dLat, lonRef + dLon]];
+}
+
+// Encuadra el anillo activo sin animación. Si el tamaño del contenedor
+// aún no es válido, fitBounds calcularía un zoom NaN y el mapa se
+// quedaría gris para siempre: en ese caso, vista directa centro+zoom.
+function encuadrarMapaCerca() {
+  if (!mapaCerca || latRef == null) return;
+  try { mapaCerca.invalidateSize(); } catch (e) {}
+  const tam = mapaCerca.getSize();
+  if (tam && tam.x > 50 && tam.y > 50) {
+    try {
+      mapaCerca.fitBounds(limitesAnilloCerca(), { padding: [16, 16], animate: false });
+    } catch (e) { /* cae a la vista directa de abajo */ }
+  }
+  if (!Number.isFinite(mapaCerca.getZoom())) {
+    mapaCerca.setView([latRef, lonRef], zoomReservaCerca(), { animate: false });
+  }
+}
+
 function pintarMapaCerca(lista) {
   if (!mapaCercaEl || latRef == null) {
     if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
@@ -581,10 +617,10 @@ function pintarMapaCerca(lista) {
       intentandoLeaflet = true;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
       document.head.appendChild(css);
       const js = document.createElement("script");
-      js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      js.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
       js.onload = () => { intentandoLeaflet = false; if (estadoCerca) pintarVistaCerca(true); };
       js.onerror = () => { intentandoLeaflet = false; };
       document.body.appendChild(js);
@@ -596,12 +632,38 @@ function pintarMapaCerca(lista) {
   mapaCercaEl.style.height = "clamp(230px, 31vh, 260px)";
   mapaCercaEl.style.minHeight = "230px";
   if (!mapaCerca) {
-    mapaCerca = L.map("mapa-cerca", { scrollWheelZoom: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    // El mapa nace ya con vista (centro + zoom). Antes nacía sin vista
+    // y dependía de un fitBounds posterior: si ese encuadre fallaba o
+    // calculaba un zoom inválido, Leaflet nunca cargaba las capas y el
+    // mapa se quedaba gris, sin tiles, sin anillos y sin marcadores,
+    // solo con los controles. Con vista desde el inicio, tiles y
+    // capas se pintan aunque cualquier paso posterior falle.
+    mapaCerca = L.map("mapa-cerca", {
+      scrollWheelZoom: false,
+      center: [latRef, lonRef],
+      zoom: zoomReservaCerca()
+    });
+    capaTilesCerca = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
     }).addTo(mapaCerca);
+    // Si los tiles de OpenStreetMap fallan en este móvil/red, se cambia
+    // una sola vez a la base clara de CARTO (mismos datos OSM) en vez
+    // de dejar el fondo gris.
+    let erroresTiles = 0;
+    capaTilesCerca.on("tileerror", () => {
+      erroresTiles += 1;
+      if (erroresTiles < 3 || tilesConRespaldo || !mapaCerca) return;
+      tilesConRespaldo = true;
+      try { capaTilesCerca.remove(); } catch (e) {}
+      capaTilesCerca = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: "abcd", maxZoom: 19
+      }).addTo(mapaCerca);
+    });
     mapaCerca.on("zoomend moveend", actualizarPastillasCerca);
   }
+  // Vista válida antes de pintar capas, también en repintados.
+  encuadrarMapaCerca();
   if (capaCerca) capaCerca.remove();
   capaCerca = L.layerGroup().addTo(mapaCerca);
   etiquetasAnillo = [];
@@ -649,11 +711,12 @@ function pintarMapaCerca(lista) {
     return { marker, precio, esMasBarata, conPrecio: false };
   });
 
-  if (circuloActivo) mapaCerca.fitBounds(circuloActivo.getBounds(), { padding: [16, 16] });
+  encuadrarMapaCerca();
+  actualizarPastillasCerca();
   [50, 300, 800].forEach(ms => setTimeout(() => {
     try {
-      mapaCerca.invalidateSize();
-      if (circuloActivo && ms === 300) mapaCerca.fitBounds(circuloActivo.getBounds(), { padding: [16, 16] });
+      if (ms === 300) encuadrarMapaCerca();
+      else mapaCerca.invalidateSize();
       actualizarPastillasCerca();
     } catch (e) {}
   }, ms));
@@ -719,6 +782,10 @@ function pintarVistaCerca(reencuadrar) {
     try { if (mapaCerca) mapaCerca.remove(); } catch (e2) {}
     mapaCerca = null;
     capaCerca = null;
+    capaTilesCerca = null;
+    tilesConRespaldo = false;
+    marcadoresCerca = [];
+    etiquetasAnillo = [];
     if (mapaCercaEl) {
       mapaCercaEl.innerHTML = "";
       mapaCercaEl.classList.remove("hidden");
