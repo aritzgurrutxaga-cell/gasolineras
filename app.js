@@ -427,15 +427,25 @@ async function obtenerDatosCarretera(lista) {
   for (let i = 0; i < pendientes.length; i += 50) {
     tandas.push(pendientes.slice(i, i + 50));
   }
-  try {
-    await Promise.all(tandas.map(async tanda => {
+  // Cada tanda con timeout propio: si OSRM se cuelga o limita, no se
+  // bloquea la pantalla; se usa lo que responda y, si no responde
+  // nada, el llamante pinta en línea recta.
+  await Promise.all(tandas.map(async tanda => {
+    try {
       const coordsEst = tanda.map(p => p.g.lon_num + "," + p.g.lat_num).join(";");
       const idxs = tanda.map((_, j) => j + 1).join(";");
       const url = "https://router.project-osrm.org/table/v1/driving/"
         + lonRef + "," + latRef + ";" + coordsEst
         + "?sources=0&destinations=" + idxs + "&annotations=duration,distance";
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("OSRM " + res.status);
+      const ctrl = new AbortController();
+      const temporizador = setTimeout(() => ctrl.abort(), 7000);
+      let res;
+      try {
+        res = await fetch(url, { signal: ctrl.signal });
+      } finally {
+        clearTimeout(temporizador);
+      }
+      if (!res.ok) return;
       const payload = await res.json();
       tanda.forEach((p, j) => {
         const seg = payload.durations && payload.durations[0] ? payload.durations[0][j] : null;
@@ -445,11 +455,9 @@ async function obtenerDatosCarretera(lista) {
         cacheMinutosSeg.set(p.clave, dato);
         datosCarretera.set(p.idx, dato);
       });
-    }));
-  } catch (e) {
-    return null;
-  }
-  return datosCarretera;
+    } catch (e) { /* tanda fallida: se sigue con el resto */ }
+  }));
+  return datosCarretera.size ? datosCarretera : null;
 }
 
 function etiquetaCombustibleCerca() {
@@ -558,9 +566,28 @@ function actualizarPastillasCerca() {
   });
 }
 
+let intentandoLeaflet = false;
 function pintarMapaCerca(lista) {
-  if (!mapaCercaEl || typeof L === "undefined" || latRef == null) {
+  if (!mapaCercaEl || latRef == null) {
     if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
+    return;
+  }
+  if (typeof L === "undefined") {
+    // Leaflet no cargó (CDN caído o bloqueado): reintento desde otro
+    // CDN y, si llega, se pinta el mapa sin tocar la lista.
+    mapaCercaEl.classList.add("hidden");
+    if (!intentandoLeaflet) {
+      intentandoLeaflet = true;
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(css);
+      const js = document.createElement("script");
+      js.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+      js.onload = () => { intentandoLeaflet = false; if (estadoCerca) pintarVistaCerca(true); };
+      js.onerror = () => { intentandoLeaflet = false; };
+      document.body.appendChild(js);
+    }
     return;
   }
   mapaCercaEl.classList.remove("hidden");
@@ -655,10 +682,9 @@ function pintarVistaCerca(reencuadrar) {
       ? (lang === "eu" ? "Zure kokapenetik gertuko emaitzak" : "Resultados cerca de tu ubicación")
       : t().titulo_resultados.replace("{m}", muniRef || "");
   }
-  pintarAnillos();
+  try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;
   const lista = lista20.filter(g => kmCarretera(g) <= radioKm);
-  pintarMapaCerca(lista);
   if (!lista.length) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
   } else {
@@ -674,8 +700,17 @@ function pintarVistaCerca(reencuadrar) {
     else if (tarjetas.length === 1) tarjetas[0].after(consejo);
     else resultados.appendChild(consejo);
   }
+  // El mapa va después de la lista y protegido: si Leaflet falla o
+  // tarda, los resultados ya están en pantalla.
+  try {
+    pintarMapaCerca(lista);
+  } catch (e) {
+    if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
+    mapaCerca = null;
+    capaCerca = null;
+  }
   if (reencuadrar && mapaCerca) {
-    setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 60);
+    setTimeout(() => { try { mapaCerca.invalidateSize(); actualizarPastillasCerca(); } catch (e) {} }, 60);
   }
 }
 
@@ -722,8 +757,24 @@ async function pintarResultados(opciones) {
   const claveBase = latRef.toFixed(3) + "," + lonRef.toFixed(3) + "|";
   const hayPendientes = candidatas.some(g =>
     !cacheMinutosSeg.has(claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5)));
-  if (hayPendientes && !estadoCerca) {
-    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().calculando_distancias)}</div>`;
+  if (hayPendientes) {
+    // Resultados provisionales en línea recta al instante (con mapa);
+    // cuando OSRM responda se repinta con km/min por carretera.
+    const prov = candidatas.map(g => ({ ...g, carretera: null }));
+    const preciosProv = prov.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+    estadoCerca = {
+      lista20: prov, colPrecio,
+      precioMedio: preciosProv.length ? preciosProv.reduce((s, p) => s + p, 0) / preciosProv.length : 0,
+      anillos: calcularAnillos(prov, colPrecio)
+    };
+    hayResultadosCerca = true;
+    if (resetAnillo) {
+      const conPrecio = estadoCerca.anillos.filter(a => a.precio !== null);
+      radioKm = conPrecio.length
+        ? conPrecio.find(a => a.precio === Math.min(...conPrecio.map(a => a.precio))).km : 20;
+    }
+    mostrarFormularioCerca(false);
+    pintarVistaCerca(false);
   }
   const datosCarretera = await obtenerDatosCarretera(candidatas);
   if (token !== tokenMinutos) return;
@@ -732,7 +783,9 @@ async function pintarResultados(opciones) {
     ...g, carretera: datosCarretera ? datosCarretera.get(idx) || null : null
   }));
   if (datosCarretera) {
-    lista20 = lista20.filter(g => g.carretera && g.carretera.metros / 1000 <= 20);
+    // Fuera solo las que por carretera superan 20 km; las de tandas
+    // fallidas se quedan con distancia en línea recta, no desaparecen.
+    lista20 = lista20.filter(g => !g.carretera || g.carretera.metros / 1000 <= 20);
   }
   // Si OSRM no responde, lista en línea recta sin distancia pintada.
 
