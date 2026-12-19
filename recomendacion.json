@@ -10,13 +10,13 @@
    "Los precios están bajando: el diésel medio ha caído 3,0 céntimos en 4 días (ahora 1,608 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,349 €/l (Plenergy Ubarburu, Donostia-San Sebastián) y la 95 a 1,199 €/l (Ballenoil Torrekua, Eibar y 3 más).",
    "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
-   "En las noticias: «Marín proyecta un Brent de USD 70 para 2027 y anticipa que la nafta seguirá “bastante” tiempo sin acompañar la baja del petróleo» (El Post Energético)."
+   "En las noticias: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
   ],
   "eu": [
    "Prezioak jaisten ari dira: batez besteko dieselak 3,0 zentimo egin du behera 4 egunetan (orain 1,608 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,349 €/l du (Plenergy Ubarburu, Donostia-San Sebastián) eta 95a 1,199 €/l (Ballenoil Torrekua, Eibar eta beste 3).",
    "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
-   "Albisteetan: «Marín proyecta un Brent de USD 70 para 2027 y anticipa que la nafta seguirá “bastante” tiempo sin acompañar la baja del petróleo» (El Post Energético)."
+   "Albisteetan: «El petróleo brent sube más del 2 % y supera los 88 dólares el barril» (EFE - Agencia de noticias)."
   ]
  },
  "datos": {
@@ -35,6 +35,6 @@
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMi7gFBVV95cUxOQ0UwdWRLQWJSbnRqSUhQeEZyZWdPYVNUcVROZEltZ3k2ek8xdUZfTG11S1FhRVM3a21TVUhOdGs2aVJyckY5dGM2TVhaSnRNNnZsUHpzdUk5Tkl6czZkYzVxN3NNa2xzSnNoeWxWdDB6cUViZENaSGRWUW5pbWZMRFdlaUdBTXQzbXhaWnpsMDlMTkt0MkYwbjFfUmFiYk9YT2ZzYkhqZmZWd2NaTURIeUQwVFdaSHVlOExkSTY2MXpQQ0UtMXJqcjNlM0JhcGEwTEdUcGNFbUhQWVJKaG1GWFFUclFsaGx6V3RwUnR3?oc=5"
+  "https://news.google.com/rss/articles/CBMigAFBVV95cUxQa2gxR1lMcVpMd0lNVnBqdUNUdlFqZ0YteUtfajMtMXVtWUtfNWpuNDhKdUZzY0d4MkVYenEzNUQxTFVZZ2diSEk2aUlVYlRZaDUtQ09kaVRqcXU0bzQwWlNuam8wWVhLbDJlSzZqYm1KVVJ6MjRsMU9ZX3lVMExPNQ?oc=5"
  ]
 }
