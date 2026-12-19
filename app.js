@@ -8,7 +8,9 @@ const TRAD = {
     localizando_countdown_plural: "⏳ Kokapena bilatzen... {s} segundo",
     escribe_muni: "Idatzi zure udalerria:",
     placeholder: "Bilatu...",
-    btn_confirmar: "🔍 Bilatu",
+    btn_confirmar: "Bilatu",
+    editar: "Aldatu", cancelar: "Utzi", buscar: "Bilatu", mi_ubicacion: "Nire kokapena",
+    hasta_km: "{km} km arte", mismo_min: "Min. bera", sin_estaciones: "Estaziorik ez",
     titulo_buscar: "Bilatu",
     titulo_resultados: "{m} inguruko emaitzak",
     seleccione_municipio: "Hautatu udalerri bat.",
@@ -39,7 +41,9 @@ const TRAD = {
     localizando_countdown_plural: "⏳ Localizando... {s} segundos",
     escribe_muni: "Escribe tu municipio:",
     placeholder: "Buscar...",
-    btn_confirmar: "✅ Confirmar selección",
+    btn_confirmar: "Buscar",
+    editar: "Editar", cancelar: "Cancelar", buscar: "Buscar", mi_ubicacion: "Mi ubicación",
+    hasta_km: "Hasta {km} km", mismo_min: "Mismo mín.", sin_estaciones: "Sin estaciones",
     titulo_buscar: "Buscar",
     titulo_resultados: "Resultados cerca de {m}",
     seleccione_municipio: "Seleccione un municipio.",
@@ -97,6 +101,14 @@ try {
 let latRef = null;
 let lonRef = null;
 let muniRef = null;
+let origenGPS = false;
+let hayResultadosCerca = false;
+let formularioCercaAbierto = true;
+let estadoCerca = null; // {lista20, colPrecio, precioMedio, anillos}
+let mapaCerca = null;
+let capaCerca = null;
+let marcadoresCerca = [];
+let etiquetasAnillo = [];
 // Minutos y km por carretera ya calculados con OSRM, por referencia y gasolinera
 const cacheMinutosSeg = new Map();
 let tokenMinutos = 0;
@@ -126,6 +138,12 @@ const inputMunicipioAjustes = document.getElementById("input-municipio-ajustes")
 const btnClearMuni = document.getElementById("btn-clear-muni");
 const sugerenciasMunicipioAjustes = document.getElementById("sugerencias-municipio-ajustes");
 const resultados = document.getElementById("resultados");
+const barraResumenCerca = document.getElementById("barra-resumen-cerca");
+const bloqueFormularioCerca = document.getElementById("bloque-formulario-cerca");
+const anillosCerca = document.getElementById("anillos-cerca");
+const mapaCercaEl = document.getElementById("mapa-cerca");
+const btnBuscarAjustes = document.getElementById("btn-buscar-ajustes");
+const btnCancelarCerca = document.getElementById("btn-cancelar-cerca");
 
 const pwaBanner = document.getElementById("pwa-banner");
 const pwaInstallBtn = document.getElementById("pwa-install-btn");
@@ -215,8 +233,9 @@ function aplicarIdioma() {
     pwaInstallBtn.textContent = t().pwa_btn;
   }
 
-  if (!pantallaResultados.classList.contains("hidden")) {
-    pintarResultados();
+  actualizarBarraResumenCerca();
+  if (!pantallaResultados.classList.contains("hidden") && estadoCerca) {
+    pintarVistaCerca(false);
   }
 }
 
@@ -369,10 +388,6 @@ function sincronizarFiltrosUI() {
     inputMunicipioAjustes.value = "";
   }
 
-  document.querySelectorAll(".radio-btn").forEach(btn => {
-    btn.classList.toggle("active", Number(btn.dataset.radio) === radioKm);
-  });
-
   document.querySelectorAll(".fuel-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.fuel === tipoCombustible);
   });
@@ -437,35 +452,258 @@ async function obtenerDatosCarretera(lista) {
   return datosCarretera;
 }
 
-async function pintarResultados() {
+function etiquetaCombustibleCerca() {
+  return tipoCombustible === "Diésel" ? (lang === "eu" ? "Diesel" : "Diésel") : "G95";
+}
+
+function actualizarBarraResumenCerca() {
+  const texto = document.getElementById("barra-resumen-cerca-texto");
+  const editar = document.getElementById("barra-resumen-cerca-editar");
+  if (texto) texto.textContent = (origenGPS ? t().mi_ubicacion : (muniRef || "")) + " · " + etiquetaCombustibleCerca();
+  if (editar) editar.textContent = t().editar;
+  if (btnBuscarAjustes) btnBuscarAjustes.textContent = t().buscar;
+  if (btnCancelarCerca) btnCancelarCerca.textContent = t().cancelar;
+}
+
+function mostrarFormularioCerca(abierto) {
+  formularioCercaAbierto = abierto;
+  if (bloqueFormularioCerca) bloqueFormularioCerca.classList.toggle("hidden", !abierto);
+  if (barraResumenCerca) {
+    barraResumenCerca.classList.toggle("hidden", abierto || !hayResultadosCerca);
+    barraResumenCerca.setAttribute("aria-expanded", String(abierto));
+  }
+  if (btnCancelarCerca) btnCancelarCerca.classList.toggle("hidden", !(abierto && hayResultadosCerca));
+  actualizarBarraResumenCerca();
+  if (mapaCerca) setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 60);
+}
+
+function kmCarretera(g) {
+  return g.carretera ? g.carretera.metros / 1000 : g.distancia;
+}
+
+function calcularAnillos(lista20, colPrecio) {
+  return [5, 10, 20].map(km => {
+    const dentro = lista20.filter(g => kmCarretera(g) <= km && Number.isFinite(g[colPrecio]));
+    const mejor = dentro.length ? dentro.reduce((a, b) => b[colPrecio] < a[colPrecio] ? b : a) : null;
+    return { km, mejor, precio: mejor ? mejor[colPrecio] : null };
+  });
+}
+
+function pintarAnillos() {
+  if (!anillosCerca || !estadoCerca) return;
+  const anillos = estadoCerca.anillos;
+  let precioPrevio = null;
+  anillosCerca.innerHTML = anillos.map(a => {
+    const titulo = t().hasta_km.replace("{km}", a.km);
+    let cuerpo, atenuada = false;
+    if (!a.mejor) {
+      atenuada = true;
+      cuerpo = `<span class="anillo-nota">${escapeHtml(t().sin_estaciones)}</span>`;
+    } else if (precioPrevio !== null && !(a.precio < precioPrevio)) {
+      atenuada = true;
+      cuerpo = `<span class="anillo-nota">${escapeHtml(t().mismo_min)}</span><span class="anillo-precio anillo-precio-gris">${a.precio.toFixed(3).replace(".", ",")}\u00A0€</span>`;
+    } else {
+      const kmTxt = kmCarretera(a.mejor).toFixed(1).replace(".", ",");
+      const min = a.mejor.carretera ? Math.max(1, Math.round(a.mejor.carretera.seg / 60)) : null;
+      cuerpo = `<span class="anillo-precio">${a.precio.toFixed(3).replace(".", ",")}\u00A0€</span><span class="anillo-detalle">${kmTxt} km${min !== null ? " · " + min + " min" : ""}</span>`;
+    }
+    if (a.precio !== null && (precioPrevio === null || a.precio < precioPrevio)) precioPrevio = a.precio;
+    const activa = radioKm === a.km;
+    return `<button type="button" class="anillo-card${activa ? " activa" : ""}${atenuada ? " atenuada" : ""}" data-anillo="${a.km}" aria-pressed="${activa}"><span class="anillo-titulo">${escapeHtml(titulo)}</span>${cuerpo}</button>`;
+  }).join("");
+  anillosCerca.classList.remove("hidden");
+  anillosCerca.querySelectorAll("[data-anillo]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      radioKm = Number(btn.dataset.anillo);
+      guardarEstado();
+      pintarVistaCerca(true);
+    });
+  });
+}
+
+function iconoPrecioCerca(precio, destacada) {
+  return L.divIcon({
+    className: "marcador-precio con-precio" + (destacada ? " destacada" : ""),
+    html: `<span>${precio}</span>`, iconSize: [64, 28], iconAnchor: [32, 14]
+  });
+}
+function iconoPuntoCerca() {
+  return L.divIcon({ className: "marcador-punto", html: "<span></span>", iconSize: [30, 30], iconAnchor: [15, 15] });
+}
+
+// Colisión solo pastilla ↔ pastilla (margen ~4 px); los puntos quedan
+// por debajo por zIndexOffset. Orden: mínimo del radio activo, mínimo
+// de 5 km si es otra, y el resto por precio ascendente.
+function actualizarPastillasCerca() {
+  if (!mapaCerca || !marcadoresCerca.length) return;
+  const colocadas = [];
+  const ancho = 68, alto = 32;
+  marcadoresCerca.forEach(m => {
+    const p = mapaCerca.latLngToContainerPoint(m.marker.getLatLng());
+    const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
+    const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
+    const mostrar = !choca;
+    if (mostrar) colocadas.push(rect);
+    if (m.conPrecio !== mostrar) {
+      m.conPrecio = mostrar;
+      m.marker.setIcon(mostrar ? iconoPrecioCerca(m.precio, m.esMasBarata) : iconoPuntoCerca());
+    }
+    m.marker.setZIndexOffset(m.esMasBarata ? 2000 : (mostrar ? 1000 : 0));
+  });
+  // Etiquetas de anillo solo si su punto cae dentro del viewport
+  const bounds = mapaCerca.getBounds();
+  etiquetasAnillo.forEach(e => {
+    const dentro = bounds.contains(e.marker.getLatLng());
+    e.marker.setOpacity(dentro ? 1 : 0);
+  });
+}
+
+function pintarMapaCerca(lista) {
+  if (!mapaCercaEl || typeof L === "undefined" || latRef == null) {
+    if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
+    return;
+  }
+  mapaCercaEl.classList.remove("hidden");
+  if (!mapaCerca) {
+    mapaCerca = L.map("mapa-cerca", { scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
+    }).addTo(mapaCerca);
+    mapaCerca.on("zoomend moveend", actualizarPastillasCerca);
+  }
+  if (capaCerca) capaCerca.remove();
+  capaCerca = L.layerGroup().addTo(mapaCerca);
+  etiquetasAnillo = [];
+
+  let circuloActivo = null;
+  [20, 10, 5].forEach(km => {
+    const activo = km === radioKm;
+    const circulo = L.circle([latRef, lonRef], {
+      radius: km * 1000, color: activo ? "#ef4444" : "#94a3b8",
+      weight: activo ? 2 : 1.5, dashArray: "6 6",
+      fillColor: activo ? "#ef4444" : "#64748b", fillOpacity: 0.03
+    }).addTo(capaCerca);
+    if (activo) circuloActivo = circulo;
+    const latEtiqueta = latRef + (km * 1000) / 111320;
+    const etiqueta = L.marker([latEtiqueta, lonRef], {
+      interactive: false, zIndexOffset: 500,
+      icon: L.divIcon({
+        className: "etiqueta-anillo" + (activo ? " activa" : ""),
+        html: `<span>${km} km</span>`, iconSize: [44, 20], iconAnchor: [22, 10]
+      })
+    }).addTo(capaCerca);
+    etiquetasAnillo.push({ marker: etiqueta, km });
+  });
+
+  // Centro de búsqueda
+  L.circleMarker([latRef, lonRef], {
+    radius: 6, color: "#ffffff", weight: 2, fillColor: "#0f172a", fillOpacity: 1
+  }).addTo(capaCerca);
+
+  const colPrecio = estadoCerca.colPrecio;
+  const precios = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+  const precioMin = precios.length ? Math.min(...precios) : null;
+  const min5 = estadoCerca.anillos[0].mejor;
+  const ordenadas = [...lista].sort((a, b) => {
+    const rango = g => (g[colPrecio] === precioMin ? 0 : (min5 && g === min5 ? 1 : 2));
+    if (rango(a) !== rango(b)) return rango(a) - rango(b);
+    return (Number.isFinite(a[colPrecio]) ? a[colPrecio] : Infinity) - (Number.isFinite(b[colPrecio]) ? b[colPrecio] : Infinity);
+  });
+  marcadoresCerca = ordenadas.map(g => {
+    const precio = Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€" : "—";
+    const esMasBarata = g[colPrecio] === precioMin;
+    const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
+      .addTo(capaCerca)
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`);
+    return { marker, precio, esMasBarata, conPrecio: false };
+  });
+
+  if (circuloActivo) mapaCerca.fitBounds(circuloActivo.getBounds(), { padding: [16, 16] });
+  setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 50);
+}
+
+function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
+  const esMasBarata = g[colPrecio] === precioMin;
+  const precioGrande = Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L" : "N/A";
+  const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
+    ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",") : null;
+  const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"] ? `${escapeHtml(g["Precio Gasoleo A"])}\u00A0€` : "N/A";
+  const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"] ? `${escapeHtml(g["Precio Gasolina 95 E5"])}\u00A0€` : "N/A";
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
+  return `
+    <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
+      <div>
+        <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
+        <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
+        <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
+        ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
+      </div>
+      <div class="col-precio">
+        ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}
+        <div class="precio-grande">${precioGrande}</div>
+        <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>
+      </div>
+    </article>`;
+}
+
+function pintarVistaCerca(reencuadrar) {
+  if (!estadoCerca) return;
+  actualizarBarraResumenCerca();
+  pintarFechaDatos();
+  if (tituloResultados) {
+    tituloResultados.textContent = origenGPS
+      ? (lang === "eu" ? "Zure kokapenetik gertuko emaitzak" : "Resultados cerca de tu ubicación")
+      : t().titulo_resultados.replace("{m}", muniRef || "");
+  }
+  pintarAnillos();
+  const { lista20, colPrecio, precioMedio } = estadoCerca;
+  const lista = lista20.filter(g => kmCarretera(g) <= radioKm);
+  pintarMapaCerca(lista);
+  if (!lista.length) {
+    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
+  } else {
+    const precios = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+    const precioMin = Math.min(...precios);
+    resultados.innerHTML = lista.map(g => tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio)).join("");
+  }
+  // «Nuestro consejo» entre la 1.ª y la 2.ª tarjeta
+  const consejo = document.getElementById("recomendacion");
+  if (consejo) {
+    const tarjetas = resultados.querySelectorAll(".gasolinera-card");
+    if (tarjetas.length >= 2) tarjetas[1].before(consejo);
+    else if (tarjetas.length === 1) tarjetas[0].after(consejo);
+    else resultados.appendChild(consejo);
+  }
+  if (reencuadrar && mapaCerca) {
+    setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 60);
+  }
+}
+
+// Consulta siempre el radio máximo (20 km por carretera) y deriva los
+// 3 escalones en el cliente. La media de «frente a la media» es la del
+// conjunto de 20 km, única para los tres anillos.
+async function pintarResultados(opciones) {
+  const resetAnillo = !opciones || opciones.resetAnillo !== false;
   const token = ++tokenMinutos;
   guardarEstado();
+  actualizarBarraResumenCerca();
 
   if (!muniRef) {
+    hayResultadosCerca = false;
+    estadoCerca = null;
+    mostrarFormularioCerca(true);
+    if (anillosCerca) anillosCerca.classList.add("hidden");
+    if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
     if (tituloResultados) tituloResultados.textContent = lang === "eu" ? "Emaitzak" : "Resultados";
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().seleccione_municipio)}</div>`;
     return;
   }
 
-  if (tituloResultados) {
-    if (muniRef === "GPS") {
-      tituloResultados.textContent = lang === "eu" ? "Zure kokapenetik gertuko emaitzak" : "Resultados cerca de tu ubicación";
-    } else {
-      tituloResultados.textContent = t().titulo_resultados.replace("{m}", muniRef);
-    }
-  }
-
   const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
-
-  // Candidatas en línea recta dentro del radio: la distancia por carretera
-  // nunca es menor, así que ninguna que cumpla el radio por carretera queda fuera
   const candidatas = datos
     .filter(g => !Number.isNaN(g.lat_num) && !Number.isNaN(g.lon_num))
-    .map(g => ({
-      ...g,
-      distancia: calcularDistancia(latRef, lonRef, g.lat_num, g.lon_num)
-    }))
-    .filter(g => !Number.isNaN(g.distancia) && g.distancia <= radioKm)
+    .map(g => ({ ...g, distancia: calcularDistancia(latRef, lonRef, g.lat_num, g.lon_num) }))
+    .filter(g => !Number.isNaN(g.distancia) && g.distancia <= 20)
     .sort((a, b) => {
       const pa = Number.isFinite(a[colPrecio]) ? a[colPrecio] : Number.POSITIVE_INFINITY;
       const pb = Number.isFinite(b[colPrecio]) ? b[colPrecio] : Number.POSITIVE_INFINITY;
@@ -474,75 +712,52 @@ async function pintarResultados() {
     });
 
   if (candidatas.length === 0) {
-    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
+    hayResultadosCerca = true;
+    estadoCerca = { lista20: [], colPrecio, precioMedio: 0, anillos: calcularAnillos([], colPrecio) };
+    mostrarFormularioCerca(false);
+    pintarVistaCerca(false);
     return;
   }
 
-  // Distancia y minutos por carretera (OSRM); el radio también se aplica
-  // sobre los km por carretera, no sobre la línea recta
   const claveBase = latRef.toFixed(3) + "," + lonRef.toFixed(3) + "|";
   const hayPendientes = candidatas.some(g =>
     !cacheMinutosSeg.has(claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5)));
-  if (hayPendientes) {
+  if (hayPendientes && !estadoCerca) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().calculando_distancias)}</div>`;
   }
   const datosCarretera = await obtenerDatosCarretera(candidatas);
-  if (token !== tokenMinutos) return; // ya hay resultados más nuevos en pantalla
+  if (token !== tokenMinutos) return;
 
-  let filtradas = candidatas.map((g, idx) => ({
-    ...g,
-    carretera: datosCarretera ? datosCarretera.get(idx) || null : null
+  let lista20 = candidatas.map((g, idx) => ({
+    ...g, carretera: datosCarretera ? datosCarretera.get(idx) || null : null
   }));
   if (datosCarretera) {
-    filtradas = filtradas.filter(g => g.carretera && g.carretera.metros / 1000 <= radioKm);
+    lista20 = lista20.filter(g => g.carretera && g.carretera.metros / 1000 <= 20);
   }
-  // Si OSRM no responde se muestran las candidatas sin distancia,
-  // nunca con la distancia en línea recta
+  // Si OSRM no responde, lista en línea recta sin distancia pintada.
 
-  if (filtradas.length === 0) {
-    resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
-    return;
+  const preciosValidos = lista20.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
+  const precioMedio = preciosValidos.length
+    ? preciosValidos.reduce((s, p) => s + p, 0) / preciosValidos.length : 0;
+  const anillos = calcularAnillos(lista20, colPrecio);
+  estadoCerca = { lista20, colPrecio, precioMedio, anillos };
+  hayResultadosCerca = true;
+
+  if (resetAnillo) {
+    // Escalón con el mejor precio global más cercano
+    const conPrecio = anillos.filter(a => a.precio !== null);
+    if (conPrecio.length) {
+      const global = Math.min(...conPrecio.map(a => a.precio));
+      radioKm = conPrecio.find(a => a.precio === global).km;
+    } else {
+      radioKm = 20;
+    }
+    guardarEstado();
   }
-
-  const preciosValidos = filtradas.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
-  const precioMin = Math.min(...preciosValidos);
-  // Ahorro frente a la media de la lista, no frente a la más cara:
-  // contra el máximo la cifra salía inflada.
-  const precioMedio = preciosValidos.reduce((s, p) => s + p, 0) / preciosValidos.length;
-
-  resultados.innerHTML = filtradas.map(g => {
-    const esMasBarata = g[colPrecio] === precioMin;
-    const precioGrande = Number.isFinite(g[colPrecio])
-      ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L"
-      : "N/A";
-    const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
-      ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
-      : null;
-    const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
-      ? `${escapeHtml(g["Precio Gasoleo A"])}\u00A0€`
-      : "N/A";
-    const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"]
-      ? `${escapeHtml(g["Precio Gasolina 95 E5"])}\u00A0€`
-      : "N/A";
-    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
-
-    return `
-      <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
-        <div>
-          <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
-          <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
-        </div>
-        <div class="col-precio">
-          ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}
-          <div class="precio-grande">${precioGrande}</div>
-          <a class="btn-navegar" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>
-        </div>
-      </article>
-    `;
-  }).join("");
+  mostrarFormularioCerca(false);
+  pintarVistaCerca(false);
 }
+
 
 function buscarPorMunicipio(valor) {
   const municipio = buscarMunicipioValido(valor);
@@ -562,6 +777,7 @@ function buscarPorMunicipio(valor) {
   }
 
   muniRef = municipio;
+  origenGPS = false;
   latRef = coords.lat;
   lonRef = coords.lon;
 
@@ -619,6 +835,7 @@ function iniciarGeolocalizacion() {
 
         latRef = pos.coords.latitude;
         lonRef = pos.coords.longitude;
+        origenGPS = true;
         muniRef = municipioMasCercano(latRef, lonRef) || "GPS";
 
         mostrarPantalla("resultados");
@@ -733,12 +950,6 @@ inputMunicipioAjustes.addEventListener("input", () => {
 
 btnClearMuni.addEventListener("click", () => {
   inputMunicipioAjustes.value = "";
-  muniRef = null;
-  latRef = null;
-  lonRef = null;
-  ocultarSugerencias();
-  sincronizarFiltrosUI();
-  pintarResultados();
   inputMunicipioAjustes.focus();
 });
 
@@ -759,6 +970,7 @@ sugerenciasMunicipioAjustes.addEventListener("click", e => {
 
   if (coords) {
     muniRef = municipioElegido;
+    origenGPS = false;
     latRef = coords.lat;
     lonRef = coords.lon;
   }
@@ -779,38 +991,44 @@ inputMunicipio.addEventListener("keydown", e => {
   }
 });
 
+function buscarDesdeFormularioCerca() {
+  const municipioElegido = buscarMunicipioValido(inputMunicipioAjustes.value);
+  if (municipioElegido) {
+    const coords = obtenerCoordenadasMunicipio(municipioElegido);
+    if (coords) {
+      muniRef = municipioElegido;
+      origenGPS = false;
+      latRef = coords.lat;
+      lonRef = coords.lon;
+    }
+  } else if (!origenGPS || !muniRef) {
+    inputMunicipioAjustes.focus();
+    return;
+  }
+  ocultarSugerencias();
+  sincronizarFiltrosUI();
+  pintarResultados();
+}
+
 inputMunicipioAjustes.addEventListener("keydown", e => {
   if (e.key === "Enter") {
     e.preventDefault();
-    const municipioElegido = buscarMunicipioValido(inputMunicipioAjustes.value);
-
-    if (municipioElegido) {
-      const coords = obtenerCoordenadasMunicipio(municipioElegido);
-      if (coords) {
-        muniRef = municipioElegido;
-        latRef = coords.lat;
-        lonRef = coords.lon;
-      }
-    }
-    ocultarSugerencias();
-    sincronizarFiltrosUI();
-    pintarResultados();
+    buscarDesdeFormularioCerca();
   }
 });
 
-document.querySelectorAll(".radio-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    radioKm = Number(btn.dataset.radio);
-    sincronizarFiltrosUI();
-    pintarResultados();
-  });
-});
+if (btnBuscarAjustes) btnBuscarAjustes.addEventListener("click", buscarDesdeFormularioCerca);
+if (barraResumenCerca) barraResumenCerca.addEventListener("click", () => mostrarFormularioCerca(true));
+if (btnCancelarCerca) btnCancelarCerca.addEventListener("click", () => mostrarFormularioCerca(false));
 
 document.querySelectorAll(".fuel-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     tipoCombustible = btn.dataset.fuel;
     sincronizarFiltrosUI();
-    pintarResultados();
+    actualizarBarraResumenCerca();
+    if (!pantallaResultados.classList.contains("hidden") && muniRef) {
+      pintarResultados();
+    }
   });
 });
 

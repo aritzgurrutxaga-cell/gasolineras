@@ -1046,3 +1046,49 @@ body {
 @media (max-width: 520px) {
   .radio-btn, .fuel-btn { min-height: 40px; }
 }
+
+/* Nuevo diseño Cerca de mí 19/12/2026: barra colapsable, 3 anillos
+   5/10/20 km y mapa Leaflet con círculos concéntricos. */
+.pagina-cerca .zona-filtros { background: transparent; border: none; box-shadow: none; padding: 0; margin-bottom: 0.7rem; gap: 8px; }
+.pagina-cerca .cabecera-buscar { margin-bottom: 0.45rem; }
+.pagina-cerca .btn-cancelar-ruta { align-self: center; }
+.anillos-cerca {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+  margin-bottom: 0.55rem;
+}
+.anillo-card {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+  padding: 8px 4px 7px; cursor: pointer; font-family: inherit;
+  min-height: 68px; justify-content: center; text-align: center;
+}
+.anillo-card.activa { border: 1.5px solid #ef4444; background: #fff5f5; }
+.anillo-card.atenuada { background: #f8fafc; border-style: dashed; }
+.anillo-card.atenuada.activa { border-style: solid; background: #fff5f5; }
+.anillo-titulo { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+.anillo-precio { font-size: 1.02rem; font-weight: 800; color: #0f172a; line-height: 1.15; white-space: nowrap; }
+.anillo-card.activa .anillo-precio { color: #dc2626; }
+.anillo-precio-gris { font-size: 0.85rem; color: #94a3b8; font-weight: 700; }
+.anillo-card.activa .anillo-precio-gris { color: #f87171; }
+.anillo-detalle { font-size: 0.72rem; color: #64748b; white-space: nowrap; }
+.anillo-nota { font-size: 0.78rem; font-weight: 600; color: #94a3b8; white-space: nowrap; }
+.mapa-cerca {
+  height: clamp(210px, 31vh, 260px); border-radius: 16px;
+  border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04);
+  margin-bottom: 0.55rem; z-index: 0; font-family: 'Poppins', sans-serif;
+}
+.etiqueta-anillo { background: transparent; border: none; pointer-events: none; }
+.etiqueta-anillo span {
+  display: inline-block; background: #ffffff; color: #64748b;
+  border: 1px solid #cbd5e1; border-radius: 999px; padding: 1px 7px;
+  font-family: 'Poppins', sans-serif; font-size: 0.66rem; font-weight: 700;
+  white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,0.15);
+}
+.etiqueta-anillo.activa span { color: #dc2626; border-color: #ef4444; }
+.pagina-cerca .cabecera-resultados { margin-top: 0; padding-top: 0.2rem; margin-bottom: 0.45rem; flex-wrap: nowrap; }
+.pagina-cerca .cabecera-resultados #titulo-resultados { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pagina-cerca #resultados .recomendacion { margin: 0 0 0.75rem; }
+@media (max-width: 520px) {
+  .pagina-cerca .app { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .anillo-precio { font-size: 0.96rem; }
+}

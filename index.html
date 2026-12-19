@@ -14,12 +14,13 @@
   <meta name="theme-color" content="#ef4444">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <link rel="stylesheet" href="styles.css?v=76">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css?v=77">
 
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
 </head>
 
-<body>
+<body class="pagina-cerca">
   <main class="app">
 
     <!-- CABECERA -->
@@ -73,36 +74,44 @@
         <div id="sugerencias-municipio" class="sugerencias hidden"></div>
       </div>
 
-      <button id="btn-confirmar" class="btn-principal compacto" type="button">
-        🔍 Buscar
-      </button>
+      <div class="filtros-grid">
+        <div class="radio-group fuel-group">
+          <button class="fuel-btn active" type="button" data-fuel="Diésel">Diésel</button>
+          <button class="fuel-btn" type="button" data-fuel="G95">G95</button>
+        </div>
+      </div>
+      <button id="btn-confirmar" class="btn-principal compacto" type="button">Buscar</button>
     </section>
 
     <section id="pantalla-resultados" class="screen hidden">
+      <button id="barra-resumen-cerca" class="barra-resumen hidden" type="button" aria-expanded="false">
+        <span id="barra-resumen-cerca-texto" class="barra-resumen-texto"></span>
+        <span id="barra-resumen-cerca-editar" class="barra-resumen-editar">Editar</span>
+      </button>
 
-      <div class="cabecera-buscar">
-        <span id="titulo-buscar">Buscar</span>
+      <div id="bloque-formulario-cerca">
+        <div class="cabecera-buscar">
+          <span id="titulo-buscar">Buscar</span>
+        </div>
+        <div class="zona-filtros">
+          <div class="autocomplete">
+            <input id="input-municipio-ajustes" class="select select-compacto" type="search" autocomplete="off">
+            <button id="btn-clear-muni" class="btn-clear" type="button">×</button>
+            <div id="sugerencias-municipio-ajustes" class="sugerencias hidden"></div>
+          </div>
+          <div class="filtros-grid">
+            <div class="radio-group fuel-group">
+              <button class="fuel-btn active" type="button" data-fuel="Diésel">Diésel</button>
+              <button class="fuel-btn" type="button" data-fuel="G95">G95</button>
+            </div>
+          </div>
+          <button id="btn-buscar-ajustes" class="btn-principal compacto" type="button">Buscar</button>
+          <button id="btn-cancelar-cerca" class="btn-cancelar-ruta hidden" type="button">Cancelar</button>
+        </div>
       </div>
 
-      <div class="zona-filtros">
-        <div class="autocomplete">
-          <input id="input-municipio-ajustes" class="select select-compacto" type="search" autocomplete="off">
-          <button id="btn-clear-muni" class="btn-clear" type="button">×</button>
-          <div id="sugerencias-municipio-ajustes" class="sugerencias hidden"></div>
-        </div>
-
-        <div class="filtros-grid">
-          <div class="radio-group">
-            <button class="radio-btn active" type="button" data-radio="5">5 km</button>
-            <button class="radio-btn" type="button" data-radio="10">10 km</button>
-            <button class="radio-btn" type="button" data-radio="20">20 km</button>
-          </div>
-          <div class="radio-group fuel-group">
-            <button class="fuel-btn active" type="button" data-fuel="Diésel">Diésel</button>
-            <button class="fuel-btn" type="button" data-fuel="G95">G95</button>
-          </div>
-        </div>
-      </div>
+      <div id="anillos-cerca" class="anillos-cerca hidden" role="group" aria-label="Radio"></div>
+      <div id="mapa-cerca" class="mapa-cerca hidden"></div>
 
       <div class="cabecera-resultados">
         <span id="titulo-resultados">Resultados</span>
@@ -133,7 +142,8 @@
 
   </main>
 
-  <script src="app.js?v=47"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js?v=48"></script>
   <script src="recomendacion.js?v=4"></script>
 </body>
 </html>
