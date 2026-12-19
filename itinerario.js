@@ -297,21 +297,21 @@ function iconoPunto() {
   });
 }
 
-// Anticolisión ligera de pastillas: la más barata siempre; el resto,
-// por precio ascendente, solo si su rectángulo no pisa ninguno ya puesto.
+// Anticolisión ligera pastilla ↔ pastilla: la más barata siempre; el
+// resto, por precio ascendente (la lista ya viene ordenada así), solo si
+// su rectángulo no pisa ninguna pastilla ya puesta. NO se comprueba
+// contra los puntos circulares: en una ruta densa toda pastilla tapa
+// algún punto vecino y solo quedaba la más barata. Los puntos quedan
+// por debajo por zIndexOffset, que basta para que no molesten.
 function actualizarPastillasMapa() {
   if (!mapa || !marcadoresRuta.length) return;
   const colocadas = [];
-  const ancho = 70, alto = 34; // pastilla + margen de separación
-  const puntos = marcadoresRuta.map(m => mapa.latLngToContainerPoint(m.marker.getLatLng()));
-  marcadoresRuta.forEach((m, idx) => {
-    const p = puntos[idx];
+  const ancho = 68, alto = 32; // pastilla 64×28 + ~4px de margen
+  marcadoresRuta.forEach(m => {
+    const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
     const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
     const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
-    // Tampoco se muestra si taparía el punto de una vecina (borde asomando)
-    const tapaPunto = puntos.some((q, j) => j !== idx &&
-      q.x > rect.x1 - 4 && q.x < rect.x2 + 4 && q.y > rect.y1 - 4 && q.y < rect.y2 + 4);
-    const mostrar = m.esMasBarata && !colocadas.length ? true : (!choca && !tapaPunto);
+    const mostrar = m.esMasBarata && !colocadas.length ? true : !choca;
     if (mostrar) colocadas.push(rect);
     if (m.conPrecio !== mostrar) {
       m.conPrecio = mostrar;
