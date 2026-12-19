@@ -265,13 +265,43 @@ function gasolinerasEnRuta() {
 
 let mapa = null;
 let capaRuta = null;
+let marcadoresRuta = [];
 
 function iconoPrecio(precio, destacada) {
   return L.divIcon({
-    className: "marcador-precio" + (destacada ? " destacada" : ""),
+    className: "marcador-precio con-precio" + (destacada ? " destacada" : ""),
     html: `<span>${precio}</span>`,
-    iconSize: null,
-    iconAnchor: [24, 14]
+    iconSize: [58, 28],
+    iconAnchor: [29, 14]
+  });
+}
+
+function iconoPunto() {
+  return L.divIcon({
+    className: "marcador-punto",
+    html: "<span></span>",
+    iconSize: [30, 30],
+    iconAnchor: [15, 15]
+  });
+}
+
+// Anticolisión ligera de pastillas: la más barata siempre; el resto,
+// por precio ascendente, solo si su rectángulo no pisa ninguno ya puesto.
+function actualizarPastillasMapa() {
+  if (!mapa || !marcadoresRuta.length) return;
+  const colocadas = [];
+  const ancho = 62, alto = 30;
+  marcadoresRuta.forEach(m => {
+    const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
+    const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
+    const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
+    const mostrar = m.esMasBarata && !colocadas.length ? true : !choca;
+    if (mostrar) colocadas.push(rect);
+    if (m.conPrecio !== mostrar) {
+      m.conPrecio = mostrar;
+      m.marker.setIcon(mostrar ? iconoPrecio(m.precio, m.esMasBarata) : iconoPunto());
+      m.marker.setZIndexOffset(m.esMasBarata ? 1000 : (mostrar ? 500 : 0));
+    }
   });
 }
 
@@ -286,6 +316,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19
     }).addTo(mapa);
+    mapa.on("zoomend moveend", actualizarPastillasMapa);
   }
   if (capaRuta) capaRuta.remove();
   capaRuta = L.layerGroup().addTo(mapa);
@@ -306,17 +337,18 @@ function pintarMapa(lista, precioMin, colPrecio) {
     radius: 8, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
   }).addTo(capaRuta).bindTooltip(escapeHtml(ultimaRuta.destinoNombre || ""), { direction: "top" });
 
-  lista.slice(0, 30).forEach(g => {
+  marcadoresRuta = lista.map(g => {
     const precio = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + "€" : "—";
     const esMasBarata = g[colPrecio] === precioMin;
-    L.marker([g.lat_num, g.lon_num], { icon: iconoPrecio(precio, esMasBarata), zIndexOffset: esMasBarata ? 1000 : 0 })
+    const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 1000 : 0 })
       .addTo(capaRuta)
       .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
+    return { marker, precio, esMasBarata, conPrecio: false };
   });
 
   mapa.fitBounds(linea.getBounds(), { padding: [30, 30] });
-  setTimeout(() => mapa.invalidateSize(), 50);
+  setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 50);
 }
 
 function formatoDuracion(seg) {
