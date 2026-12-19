@@ -7,6 +7,8 @@ const TRAD_RUTA = {
     destino: "Helmuga",
     placeholder: "Bilatu...",
     btn_ruta: "Bilatu bidean",
+    editar: "Aldatu",
+    cancelar: "Utzi",
     titulo_resultados: "Emaitzak",
     cargando: "⏳ Ibilbidea kalkulatzen...",
     elige_ambos: "Aukeratu jatorria eta helmuga zerrendatik.",
@@ -32,6 +34,8 @@ const TRAD_RUTA = {
     destino: "Destino",
     placeholder: "Buscar...",
     btn_ruta: "Buscar por el camino",
+    editar: "Editar",
+    cancelar: "Cancelar",
     titulo_resultados: "Resultados",
     cargando: "⏳ Calculando la ruta...",
     elige_ambos: "Elige origen y destino de la lista.",
@@ -73,6 +77,8 @@ let ultimaRuta = null; // { puntos: [{lat, lon, km}], distanciaKm, duracionSeg, 
 const cacheDesvioSeg = new Map();
 let tokenDesvio = 0;
 let fechaDescargaDatos = null;
+let hayResultadosRuta = false;
+let formularioRutaAbierto = true;
 
 try {
   const savedLang = localStorage.getItem("lang_gasolineras");
@@ -164,7 +170,8 @@ function aplicarIdioma() {
   inputOrigen.placeholder = t().placeholder;
   inputDestino.placeholder = t().placeholder;
   $("btn-ruta").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().btn_ruta) + "</span>";
-  $("titulo-resultados-ruta").textContent = t().titulo_resultados;
+  $("barra-resumen-editar").textContent = t().editar;
+  $("btn-cancelar-ruta").textContent = t().cancelar;
   if (ultimaRuta) pintarResultadosRuta();
 }
 
@@ -394,7 +401,30 @@ function formatearDetalleRuta(texto) {
   ).join("");
 }
 
-function pintarResultadosRuta() {
+function etiquetaCombustible() {
+  return tipoCombustible === "Diésel" ? (lang === "eu" ? "Diesel" : "Diésel") : "G95";
+}
+
+function actualizarBarraResumen() {
+  if (!ultimaRuta) return;
+  $("barra-resumen-texto").textContent =
+    (ultimaRuta.origenNombre || "") + " → " + (ultimaRuta.destinoNombre || "") + " · " + etiquetaCombustible();
+}
+
+// Formulario abierto para configurar; con resultados se colapsa en la
+// barra resumen para que mapa y primera tarjeta entren de un vistazo.
+function mostrarFormularioRuta(abierto) {
+  formularioRutaAbierto = abierto;
+  $("bloque-formulario").classList.toggle("hidden", !abierto);
+  $("barra-resumen").classList.toggle("hidden", abierto || !hayResultadosRuta);
+  $("barra-resumen").setAttribute("aria-expanded", String(abierto));
+  $("btn-cancelar-ruta").classList.toggle("hidden", !(abierto && hayResultadosRuta));
+  if (mapa) {
+    setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 60);
+  }
+}
+
+function pintarResultadosRuta(colapsar) {
   guardarEstado();
   const lista = gasolinerasEnRuta();
 
@@ -402,7 +432,11 @@ function pintarResultadosRuta() {
     .replace("{km}", Math.round(ultimaRuta.distanciaKm))
     .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
     .replace("{n}", lista.length);
-  resumenRuta.classList.remove("hidden");
+  $("contexto-ruta").classList.remove("hidden");
+  hayResultadosRuta = true;
+  actualizarBarraResumen();
+  if (colapsar) mostrarFormularioRuta(false);
+  else mostrarFormularioRuta(formularioRutaAbierto);
   const params = new URLSearchParams({
     origen: ultimaRuta.origenNombre || "",
     destino: ultimaRuta.destinoNombre || "",
@@ -534,10 +568,12 @@ async function buscarRuta() {
   const muniDestino = buscarMunicipioValido(inputDestino.value);
 
   if (!muniOrigen || !muniDestino) {
+    mostrarFormularioRuta(true);
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().elige_ambos)}</div>`;
     return;
   }
   if (muniOrigen === muniDestino) {
+    mostrarFormularioRuta(true);
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().mismo_municipio)}</div>`;
     return;
   }
@@ -545,7 +581,7 @@ async function buscarRuta() {
   inputOrigen.value = muniOrigen;
   inputDestino.value = muniDestino;
   ocultarSugerencias();
-  resumenRuta.classList.add("hidden");
+  $("contexto-ruta").classList.add("hidden");
   resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().cargando)}</div>`;
 
   try {
@@ -556,8 +592,9 @@ async function buscarRuta() {
     ultimaRuta.destinoNombre = muniDestino;
     ultimaRuta.origenCoord = origen;
     ultimaRuta.destinoCoord = destino;
-    pintarResultadosRuta();
+    pintarResultadosRuta(true);
   } catch (e) {
+    mostrarFormularioRuta(true);
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_ruta)}</div>`;
   }
 }
@@ -648,6 +685,8 @@ $("btn-intercambiar").addEventListener("click", () => {
 });
 
 $("btn-ruta").addEventListener("click", buscarRuta);
+$("barra-resumen").addEventListener("click", () => mostrarFormularioRuta(true));
+$("btn-cancelar-ruta").addEventListener("click", () => mostrarFormularioRuta(false));
 [inputOrigen, inputDestino].forEach(input => {
   input.addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); buscarRuta(); }
