@@ -17,6 +17,7 @@
     if (!datos) return;
     var lang = idioma();
     var titulo = ((datos.titulo && datos.titulo[lang]) || "").replace(/^💡\s*/, "");
+    titulo = titulo.replace("Behar duzunean bete", '<span class="nowrap">Behar duzunean bete</span>');
     var puntos = (datos.puntos && datos.puntos[lang]) || [];
     var clase = "recomendacion-" + (datos.estado || "neutro");
     contenedor.className = "recomendacion " + clase;

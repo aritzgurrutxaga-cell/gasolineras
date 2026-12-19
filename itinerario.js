@@ -16,7 +16,7 @@ const TRAD_RUTA = {
     sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil.",
     error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
     error_con: "Konexio errorea.",
-    resumen: "{km} km · {h} gidatzen · {n} gasolindegi bidean",
+    resumen: "{km} km · {h} · {n} gasolindegi",
     desde_salida: "Irteeratik {km} km-ra · {d} km-ko desbideratzea",
     desde_salida_min: "Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
     desde_salida_sin: "Irteeratik {km} km-ra · desbideratzerik gabe",
@@ -43,7 +43,7 @@ const TRAD_RUTA = {
     sin_resultados: "No se han encontrado gasolineras cerca de la ruta.",
     error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
     error_con: "Error de conexión.",
-    resumen: "{km} km · {h} conduciendo · {n} gasolineras por el camino",
+    resumen: "{km} km · {h} · {n} gasolineras",
     desde_salida: "A {km} km de la salida · desvío de {d} km",
     desde_salida_min: "A {km} km de la salida · desvío de +{min} min",
     desde_salida_sin: "A {km} km de la salida · sin desvío",
@@ -365,12 +365,15 @@ function pintarMapa(lista, precioMin, colPrecio) {
   }).addTo(capaRuta).bringToBack();
 
   const inicio = puntos[0], fin = puntos[puntos.length - 1];
-  L.circleMarker([inicio.lat, inicio.lon], {
-    radius: 8, color: "#ffffff", weight: 3, fillColor: "#0f172a", fillOpacity: 1
-  }).addTo(capaRuta).bindTooltip(escapeHtml(ultimaRuta.origenNombre || ""), { direction: "top" });
-  L.circleMarker([fin.lat, fin.lon], {
-    radius: 8, color: "#ffffff", weight: 3, fillColor: "#ef4444", fillOpacity: 1
-  }).addTo(capaRuta).bindTooltip(escapeHtml(ultimaRuta.destinoNombre || ""), { direction: "top" });
+  // Inicio/destino con el mismo punto oscuro discreto: el destino en
+  // rojo se leía como una gasolinera suelta sin etiqueta.
+  [inicio, fin].forEach((punto, i) => {
+    L.circleMarker([punto.lat, punto.lon], {
+      radius: 6, color: "#ffffff", weight: 2, fillColor: "#0f172a", fillOpacity: 1
+    }).addTo(capaRuta).bindTooltip(
+      escapeHtml((i === 0 ? ultimaRuta.origenNombre : ultimaRuta.destinoNombre) || ""),
+      { direction: "top" });
+  });
 
   marcadoresRuta = lista.map(g => {
     const precio = Number.isFinite(g[colPrecio])
@@ -389,7 +392,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
 function formatoDuracion(seg) {
   const h = Math.floor(seg / 3600);
   const m = Math.round((seg % 3600) / 60);
-  return h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
+  return h > 0 ? h + " h " + String(m).padStart(2, "0") : m + " min";
 }
 
 // Cada tramo (pin/distancia y desvío) baja entero de línea:

@@ -1010,3 +1010,37 @@ body {
 }
 .pagina-itinerario .fuel-btn { border: none; border-radius: 9px; background: transparent; }
 .pagina-itinerario .fuel-btn.active { background: rgba(239, 68, 68, 0.1); }
+
+/* Cierre visual y paridad 19/12/2026: selector combustible unificado,
+   título a 2 líneas, resumen en 1 línea y mapa más despejado. */
+.fuel-group {
+  background: #f1f5f9; border: none; border-radius: 12px;
+  padding: 3px; gap: 3px;
+}
+.fuel-group .fuel-btn {
+  border: none; border-radius: 9px; background: transparent;
+  color: #475569; min-height: 40px;
+}
+.fuel-group .fuel-btn:hover { background: #e2e8f0; color: #1e293b; }
+.fuel-group .fuel-btn.active {
+  background: rgba(239, 68, 68, 0.12); border: none; color: #dc2626;
+}
+.gasolinera-card h3 { display: block; white-space: normal; overflow: visible; }
+.nombre-gas {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-clamp: 2; overflow: hidden; white-space: normal; max-width: 100%;
+}
+.gasolinera-card .ahorro .nowrap { white-space: nowrap; }
+.meta-linea { column-gap: 10px; }
+.contexto-ruta { flex-wrap: nowrap; gap: 8px; margin-bottom: 0.4rem; }
+.contexto-ruta .resumen-ruta {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.contexto-ruta .fecha-datos { flex: 0 0 auto; font-size: 0.68rem; }
+.mapa-ruta { height: clamp(220px, 32vh, 270px); margin-bottom: 0.55rem; }
+.marcador-punto span {
+  width: 9px; height: 9px; margin: 10.5px auto; border-width: 1.5px;
+}
+@media (max-width: 520px) {
+  .radio-btn, .fuel-btn { min-height: 40px; }
+}
