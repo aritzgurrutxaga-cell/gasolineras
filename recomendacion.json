@@ -7,29 +7,29 @@
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 2,7 céntimos en 4 días (ahora 1,611 €/l).",
-   "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l y la 95 a 1,199 €/l.",
+   "Los precios están bajando: el diésel medio ha caído 3,0 céntimos en 4 días (ahora 1,608 €/l).",
+   "La gasolinera más barata de Euskadi tiene el diésel a 1,349 €/l y la 95 a 1,199 €/l.",
    "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
    "En las noticias: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 2,7 zentimo egin du behera 4 egunetan (orain 1,611 €/l).",
-   "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du eta 95a 1,199 €/l.",
+   "Prezioak jaisten ari dira: batez besteko dieselak 3,0 zentimo egin du behera 4 egunetan (orain 1,608 €/l).",
+   "Euskadiko gasolindegi merkeenak diesela 1,349 €/l du eta 95a 1,199 €/l.",
    "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
    "Albisteetan: «Gasolina y diésel en 2027: fin de la rebaja fiscal, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ]
  },
  "datos": {
   "espana": {
-   "diesel_medio": 1.611,
+   "diesel_medio": 1.608,
    "diesel_minimo": 1.299,
-   "g95_media": 1.434,
+   "g95_media": 1.433,
    "g95_minima": 1.138
   },
   "euskadi": {
-   "diesel_medio": 1.631,
-   "diesel_minimo": 1.399,
-   "g95_media": 1.448,
+   "diesel_medio": 1.628,
+   "diesel_minimo": 1.349,
+   "g95_media": 1.447,
    "g95_minima": 1.199
   }
  },
