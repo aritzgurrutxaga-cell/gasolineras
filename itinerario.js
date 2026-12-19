@@ -62,6 +62,7 @@ let ultimaRuta = null; // { puntos: [{lat, lon, km}], distanciaKm, duracionSeg, 
 // Minutos extra de desvío ya calculados con OSRM, por ruta y gasolinera (segundos)
 const cacheDesvioSeg = new Map();
 let tokenDesvio = 0;
+let fechaDescargaDatos = null;
 
 try {
   const savedLang = localStorage.getItem("lang_gasolineras");
@@ -126,7 +127,18 @@ function distanciaASegmento(lat, lon, a, b) {
   return { distancia: Math.hypot(px - cx, py - cy), fraccion: s };
 }
 
+function pintarFechaDatos() {
+  const el = $("fecha-datos-ruta");
+  if (!el || !fechaDescargaDatos) return;
+  const f = new Date(fechaDescargaDatos);
+  if (Number.isNaN(f.getTime())) return;
+  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
+  el.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+}
+
 function aplicarIdioma() {
+  pintarFechaDatos();
   document.documentElement.lang = lang;
   btnEu.classList.toggle("active", lang === "eu");
   btnEs.classList.toggle("active", lang === "es");
@@ -271,8 +283,8 @@ function iconoPrecio(precio, destacada) {
   return L.divIcon({
     className: "marcador-precio con-precio" + (destacada ? " destacada" : ""),
     html: `<span>${precio}</span>`,
-    iconSize: [58, 28],
-    iconAnchor: [29, 14]
+    iconSize: [64, 28],
+    iconAnchor: [32, 14]
   });
 }
 
@@ -290,18 +302,23 @@ function iconoPunto() {
 function actualizarPastillasMapa() {
   if (!mapa || !marcadoresRuta.length) return;
   const colocadas = [];
-  const ancho = 62, alto = 30;
-  marcadoresRuta.forEach(m => {
-    const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
+  const ancho = 70, alto = 34; // pastilla + margen de separación
+  const puntos = marcadoresRuta.map(m => mapa.latLngToContainerPoint(m.marker.getLatLng()));
+  marcadoresRuta.forEach((m, idx) => {
+    const p = puntos[idx];
     const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
     const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
-    const mostrar = m.esMasBarata && !colocadas.length ? true : !choca;
+    // Tampoco se muestra si taparía el punto de una vecina (borde asomando)
+    const tapaPunto = puntos.some((q, j) => j !== idx &&
+      q.x > rect.x1 - 4 && q.x < rect.x2 + 4 && q.y > rect.y1 - 4 && q.y < rect.y2 + 4);
+    const mostrar = m.esMasBarata && !colocadas.length ? true : (!choca && !tapaPunto);
     if (mostrar) colocadas.push(rect);
     if (m.conPrecio !== mostrar) {
       m.conPrecio = mostrar;
       m.marker.setIcon(mostrar ? iconoPrecio(m.precio, m.esMasBarata) : iconoPunto());
-      m.marker.setZIndexOffset(m.esMasBarata ? 1000 : (mostrar ? 500 : 0));
     }
+    // Pastillas siempre por encima de los puntos; la más barata, la primera
+    m.marker.setZIndexOffset(m.esMasBarata ? 2000 : (mostrar ? 1000 : 0));
   });
 }
 
@@ -339,9 +356,9 @@ function pintarMapa(lista, precioMin, colPrecio) {
 
   marcadoresRuta = lista.map(g => {
     const precio = Number.isFinite(g[colPrecio])
-      ? g[colPrecio].toFixed(3).replace(".", ",") + "€" : "—";
+      ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€" : "—";
     const esMasBarata = g[colPrecio] === precioMin;
-    const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 1000 : 0 })
+    const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
       .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br>⛽ ${precio}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
     return { marker, precio, esMasBarata, conPrecio: false };
@@ -355,6 +372,14 @@ function formatoDuracion(seg) {
   const h = Math.floor(seg / 3600);
   const m = Math.round((seg % 3600) / 60);
   return h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
+}
+
+// Cada tramo (pin/distancia y desvío) baja entero de línea:
+// ni el 📍 ni el separador quedan colgados al final.
+function formatearDetalleRuta(texto) {
+  return texto.split(" · ").map((parte, i) =>
+    `<span class="nowrap">${i ? "·\u00A0" : ""}${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
+  ).join(" ");
 }
 
 function pintarResultadosRuta() {
@@ -420,9 +445,9 @@ function pintarResultadosRuta() {
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · <span data-desvio-idx="${idx}">${escapeHtml(detalle)}</span></p>
+          <p class="municipio">${escapeHtml(g["Municipio"] || "")} · <span data-desvio-idx="${idx}">${formatearDetalleRuta(detalle)}</span></p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean (batez bestekoaren aldean)` : `Ahorras ${ahorro} € por repostaje frente a la media`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez bestekoaren aldean)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : `<span class="badge-hueco"></span>`}
@@ -443,9 +468,9 @@ function aplicarDesvioMin(idx, g, extraSeg) {
   if (!el) return;
   const min = Math.round(extraSeg / 60);
   const plantilla = min === 0 ? t().desde_salida_sin : t().desde_salida_min;
-  el.textContent = plantilla
+  el.innerHTML = formatearDetalleRuta(plantilla
     .replace("{km}", Math.round(g.kmEnRuta))
-    .replace("{min}", min);
+    .replace("{min}", min));
 }
 
 // Minutos extra de trayecto al parar en cada gasolinera visible:
@@ -530,6 +555,10 @@ async function cargarDatosRuta() {
     const res = await fetch("./precios_gasolineras.json?v=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("No se encuentra precios_gasolineras.json");
     const payload = await res.json();
+    if (payload && payload.fecha_descarga) {
+      fechaDescargaDatos = payload.fecha_descarga;
+      pintarFechaDatos();
+    }
     let lista = [];
     if (Array.isArray(payload)) lista = payload;
     else if (payload && Array.isArray(payload.datos)) lista = payload.datos;

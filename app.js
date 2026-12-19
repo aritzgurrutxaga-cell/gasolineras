@@ -374,8 +374,9 @@ function textoDistanciaMin(dato) {
   const distancia = km < 1
     ? t().distancia_m_fmt.replace("{d}", Math.round(dato.metros / 10) * 10)
     : t().distancia_fmt.replace("{d}", km.toFixed(2).replace(".", ","));
-  return " · " + distancia + " · "
-    + t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
+  const minutos = t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
+  const bloque = txt => `<span class="nowrap">·\u00A0${escapeHtml(txt).replace(/ /g, "\u00A0")}</span>`;
+  return " " + bloque(distancia) + " " + bloque(minutos);
 }
 
 // Tiempo y distancia por carretera de la referencia (ubicación actual o,
@@ -518,9 +519,9 @@ async function pintarResultados() {
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio">${escapeHtml(g["Municipio"] || "")}${escapeHtml(textoDistanciaMin(g.carretera))}</p>
+          <p class="municipio">${escapeHtml(g["Municipio"] || "")}${textoDistanciaMin(g.carretera)}</p>
           <p class="otros-precios">Diésel ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean (batez bestekoaren aldean)` : `Ahorras ${ahorro} € por repostaje frente a la media`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez bestekoaren aldean)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}

@@ -900,3 +900,13 @@ body {
   .pagina-itinerario .select { min-height: 46px; height: 46px; line-height: 46px; }
   .pagina-itinerario .btn-principal.compacto { min-height: 46px; margin-top: 0.3rem; }
 }
+
+/* Cierre visual 19/12/2026: bloques que no se parten (ahorro,
+   distancia/minutos, desvío) y pastilla de mapa con espacio ante €. */
+.nowrap { white-space: nowrap; }
+.marcador-precio.con-precio span { width: 64px; }
+@media (max-width: 520px) {
+  .pagina-itinerario .subtitulo { margin-bottom: 0.35rem; }
+  .pagina-itinerario .zona-filtros { padding: 0.55rem; }
+  .pagina-itinerario .btn-principal.compacto { margin-top: 0.2rem; }
+}
