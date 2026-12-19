@@ -63,6 +63,10 @@ def cabecera(titulo, descripcion, ruta):
 <meta property="og:title" content="{escape(titulo)}">
 <meta property="og:description" content="{escape(descripcion)}">
 <meta property="og:type" content="website">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="shortcut icon" href="/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ef4444">
 <link rel="stylesheet" href="/styles.css?v=70">
