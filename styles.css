@@ -927,3 +927,10 @@ body {
 .meta-linea { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; }
 .meta-detalle { display: contents; }
 .gasolinera-card { column-gap: 12px; }
+
+/* Margen ahorro/Nabigatu 19/12/2026: la frase nowrap en EUS desbordaba
+   la columna izquierda y se comía el hueco. Ahora envuelve dentro de su
+   columna y deja aire fijo antes del botón. */
+.gasolinera-card { column-gap: 16px; }
+.gasolinera-card .ahorro { padding-right: 12px; overflow-wrap: break-word; }
+.gasolinera-card .ahorro .nowrap { white-space: normal; }
