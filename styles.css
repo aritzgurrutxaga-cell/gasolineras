@@ -1092,3 +1092,8 @@ body {
   .pagina-cerca .app { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
   .anillo-precio { font-size: 0.96rem; }
 }
+
+/* Restauración mapa Cerca de mí 19/12/2026: altura garantizada aunque
+   llegue una copia antigua del CSS; nunca colapsa a 0 px. */
+.mapa-cerca { display: block; height: clamp(230px, 31vh, 260px); min-height: 230px; width: 100%; }
+.mapa-cerca.hidden { display: none !important; }

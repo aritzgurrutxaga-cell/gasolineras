@@ -575,15 +575,16 @@ function pintarMapaCerca(lista) {
   if (typeof L === "undefined") {
     // Leaflet no cargó (CDN caído o bloqueado): reintento desde otro
     // CDN y, si llega, se pinta el mapa sin tocar la lista.
-    mapaCercaEl.classList.add("hidden");
+    mapaCercaEl.classList.remove("hidden");
+    mapaCercaEl.style.display = "block";
     if (!intentandoLeaflet) {
       intentandoLeaflet = true;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
+      css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
       document.head.appendChild(css);
       const js = document.createElement("script");
-      js.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+      js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
       js.onload = () => { intentandoLeaflet = false; if (estadoCerca) pintarVistaCerca(true); };
       js.onerror = () => { intentandoLeaflet = false; };
       document.body.appendChild(js);
@@ -591,6 +592,9 @@ function pintarMapaCerca(lista) {
     return;
   }
   mapaCercaEl.classList.remove("hidden");
+  mapaCercaEl.style.display = "block";
+  mapaCercaEl.style.height = "clamp(230px, 31vh, 260px)";
+  mapaCercaEl.style.minHeight = "230px";
   if (!mapaCerca) {
     mapaCerca = L.map("mapa-cerca", { scrollWheelZoom: false });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -646,7 +650,13 @@ function pintarMapaCerca(lista) {
   });
 
   if (circuloActivo) mapaCerca.fitBounds(circuloActivo.getBounds(), { padding: [16, 16] });
-  setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 50);
+  [50, 300, 800].forEach(ms => setTimeout(() => {
+    try {
+      mapaCerca.invalidateSize();
+      if (circuloActivo && ms === 300) mapaCerca.fitBounds(circuloActivo.getBounds(), { padding: [16, 16] });
+      actualizarPastillasCerca();
+    } catch (e) {}
+  }, ms));
 }
 
 function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
@@ -705,9 +715,16 @@ function pintarVistaCerca(reencuadrar) {
   try {
     pintarMapaCerca(lista);
   } catch (e) {
-    if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
+    // No ocultar el mapa: destruir la instancia rota y reintentar una vez.
+    try { if (mapaCerca) mapaCerca.remove(); } catch (e2) {}
     mapaCerca = null;
     capaCerca = null;
+    if (mapaCercaEl) {
+      mapaCercaEl.innerHTML = "";
+      mapaCercaEl.classList.remove("hidden");
+      mapaCercaEl.style.display = "block";
+      setTimeout(() => { try { pintarMapaCerca(lista); } catch (e3) {} }, 350);
+    }
   }
   if (reencuadrar && mapaCerca) {
     setTimeout(() => { try { mapaCerca.invalidateSize(); actualizarPastillasCerca(); } catch (e) {} }, 60);
