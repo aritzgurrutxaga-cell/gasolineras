@@ -1013,16 +1013,21 @@ body {
 
 /* Cierre visual y paridad 19/12/2026: selector combustible unificado,
    título a 2 líneas, resumen en 1 línea y mapa más despejado. */
-.fuel-group {
+/* Selector municipios Cerca de mí 19/12/2026: mismo estilo exacto
+   del selector de combustible de Itinerario en todos sus botones
+   (5/10/20 km y Diésel/G95). */
+.fuel-group, .radio-group {
   background: #f1f5f9; border: none; border-radius: 12px;
   padding: 3px; gap: 3px;
 }
-.fuel-group .fuel-btn {
+.fuel-group .fuel-btn, .radio-group .radio-btn, .radio-group .fuel-btn {
   border: none; border-radius: 9px; background: transparent;
   color: #475569; min-height: 40px;
 }
-.fuel-group .fuel-btn:hover { background: #e2e8f0; color: #1e293b; }
-.fuel-group .fuel-btn.active {
+.fuel-group .fuel-btn:hover, .radio-group .radio-btn:hover,
+.radio-group .fuel-btn:hover { background: #e2e8f0; color: #1e293b; }
+.fuel-group .fuel-btn.active, .radio-group .radio-btn.active,
+.radio-group .fuel-btn.active {
   background: rgba(239, 68, 68, 0.12); border: none; color: #dc2626;
 }
 .gasolinera-card h3 { display: block; white-space: normal; overflow: visible; }
