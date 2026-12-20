@@ -486,9 +486,21 @@ function kmCarretera(g) {
   return g.carretera ? g.carretera.metros / 1000 : g.distancia;
 }
 
+// Pertenencia a un anillo: dentro del círculo en línea recta y con la
+// distancia por carretera hasta un 15 % por encima del radio. El margen
+// absorbe el ruido de OSRM al enganchar el origen GPS a una calle
+// concreta (sentidos únicos / acceso a autovía): desde Tolosa, Eroski
+// Txikierdi salía a 18,68 km por carretera unas veces y a más de 20 km
+// otras según el punto exacto del GPS, y el corte duro a 20 km lo
+// expulsaba del anillo de forma intermitente. La distancia que se
+// muestra sigue siendo la real por carretera.
+function dentroDeAnillo(g, km) {
+  return g.distancia <= km && kmCarretera(g) <= km * 1.15;
+}
+
 function calcularAnillos(lista20, colPrecio) {
   return [5, 10, 20].map(km => {
-    const dentro = lista20.filter(g => kmCarretera(g) <= km && Number.isFinite(g[colPrecio]));
+    const dentro = lista20.filter(g => dentroDeAnillo(g, km) && Number.isFinite(g[colPrecio]));
     const mejor = dentro.length ? dentro.reduce((a, b) => b[colPrecio] < a[colPrecio] ? b : a) : null;
     return { km, mejor, precio: mejor ? mejor[colPrecio] : null };
   });
@@ -754,7 +766,7 @@ function pintarVistaCerca(reencuadrar) {
   }
   try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;
-  const lista = lista20.filter(g => kmCarretera(g) <= radioKm);
+  const lista = lista20.filter(g => dentroDeAnillo(g, radioKm));
   if (!lista.length) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
   } else {
@@ -861,9 +873,11 @@ async function pintarResultados(opciones) {
     ...g, carretera: datosCarretera ? datosCarretera.get(idx) || null : null
   }));
   if (datosCarretera) {
-    // Fuera solo las que por carretera superan 20 km; las de tandas
-    // fallidas se quedan con distancia en línea recta, no desaparecen.
-    lista20 = lista20.filter(g => !g.carretera || g.carretera.metros / 1000 <= 20);
+    // Fuera solo las que no entran en el anillo de 20 km (ver
+    // dentroDeAnillo: recta <= 20 y carretera <= 23 con el margen);
+    // las de tandas fallidas se quedan con distancia en línea recta,
+    // no desaparecen.
+    lista20 = lista20.filter(g => dentroDeAnillo(g, 20));
   }
   // Si OSRM no responde, lista en línea recta sin distancia pintada.
 
