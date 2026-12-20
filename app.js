@@ -565,7 +565,7 @@ function iconoPrecioCerca(m, direccion) {
   const dir = DIRECCIONES_PASTILLA.find(d => d.nombre === direccion) || DIRECCIONES_PASTILLA[0];
   return L.divIcon({
     className: "marcador-precio con-precio" + (m.esMasBarata ? " destacada" : "") +
-      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : "") + " dir-" + direccion,
+      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (m.esMin5 && m.rank > 3 ? " min5" : "") + (seleccionada ? " seleccionada" : "") + " dir-" + direccion,
     html: `<span>${m.precio}</span>`, iconSize: [64, 28], iconAnchor: dir.anchor
   });
 }
@@ -581,22 +581,15 @@ function actualizarPastillasCerca() {
   if (!mapaCerca || !marcadoresCerca.length) return;
   if (!Number.isFinite(mapaCerca.getZoom())) return;
   const colocadas = [];
-  // Cápsulas 5/10/20 km como obstáculos (44×20 + margen 7px) para
-  // que ninguna pastilla las tape ni las corte.
-  const bounds0 = mapaCerca.getBounds();
-  etiquetasAnillo.forEach(e => {
-    if (!bounds0.contains(e.marker.getLatLng())) return;
-    const q = mapaCerca.latLngToContainerPoint(e.marker.getLatLng());
-    colocadas.push({ id: "anillo-" + e.km, x1: q.x - 29, x2: q.x + 29, y1: q.y - 17, y2: q.y + 17 });
-  });
+  // Las etiquetas 5/10/20 km NO son obstáculos: son texto plano que
+  // se recoloca después, sin expulsar nunca a una pastilla del Top 3.
   const ancho = 68, alto = 32; // pastilla 64×28 + ~4px de margen
   const tam = mapaCerca.getSize();
-  const orden = [...marcadoresCerca].sort((a, b) => {
-    const selA = a.id === selectedStationId ? 0 : 1;
-    const selB = b.id === selectedStationId ? 0 : 1;
-    if (selA !== selB) return selA - selB;
-    return a.rank - b.rank;
-  });
+  // Orden estricto: #1, #2, #3 siempre primero; después la
+  // seleccionada (si es #4+) y por último la 4.ª opcional del
+  // mínimo de 5 km, que solo se pinta si no colisiona con el Top 3.
+  const prioridad = m => m.rank <= 3 ? m.rank : (m.id === selectedStationId ? 4 : (m.esMin5 ? 5 : 6));
+  const orden = [...marcadoresCerca].sort((a, b) => prioridad(a) - prioridad(b) || a.rank - b.rank);
   orden.forEach(m => {
     // Tope duro: solo Top 3 del filtro activo (+ 4.ª si es el mínimo
     // de 5 km en vista 10/20 y no está ya en el Top 3). La
@@ -618,13 +611,20 @@ function actualizarPastillasCerca() {
       const choca = colocadas.some(r => r.id !== m.id && rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
       if (!choca) { elegida = { dir, rect }; break; }
     }
-    const forzada = m.id === selectedStationId || m.rank <= 3 || m.esMin5;
+    const forzada = m.id === selectedStationId || m.rank <= 3;
     if (!elegida && forzada) {
-      // Forzada aunque choque: primera dirección dentro del mapa, o arriba.
+      // Forzada (Top 3/seleccionada): dirección con menor solape.
+      let mejorSolape = Infinity;
       for (const dir of DIRECCIONES_PASTILLA) {
         const cx = p.x + dir.dx, cy = p.y + dir.dy;
         const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
-        if (rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2) { elegida = { dir, rect }; break; }
+        if (!(rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2)) continue;
+        const solape = colocadas.filter(o => o.id !== m.id).reduce((s, o) => {
+          const ox = Math.max(0, Math.min(rect.x2, o.x2) - Math.max(rect.x1, o.x1));
+          const oy = Math.max(0, Math.min(rect.y2, o.y2) - Math.max(rect.y1, o.y1));
+          return s + ox * oy;
+        }, 0);
+        if (solape < mejorSolape) { mejorSolape = solape; elegida = { dir, rect }; if (!solape) break; }
       }
       if (!elegida) {
         const dir = DIRECCIONES_PASTILLA[0];
@@ -651,11 +651,35 @@ function actualizarPastillasCerca() {
       circuloSeleccionCerca.setStyle({ opacity: 0, fillOpacity: 0 });
     }
   }
-  const bounds = mapaCerca.getBounds();
-  etiquetasAnillo.forEach(e => {
-    const dentro = bounds.contains(e.marker.getLatLng());
-    e.marker.setOpacity(dentro ? 1 : 0);
-  });
+  // Etiquetas de radio como texto plano: se busca un ángulo libre
+  // del círculo (12 h, 11 h, 1 h, 6 h…) que no pise pastillas ni
+  // la atribución; si el anillo queda fuera, se oculta.
+  if (latRef != null && lonRef != null) {
+    const centro = mapaCerca.latLngToContainerPoint([latRef, lonRef]);
+    const ocupadas = [...colocadas];
+    const angulos = { 5: [-90, -60, -120, 90, 60], 10: [-120, -90, -150, 120, 90], 20: [-60, -90, -30, 60, 90, 120] };
+    etiquetasAnillo.forEach(e => {
+      const norte = mapaCerca.latLngToContainerPoint([latRef + (e.km * 1000) / 111320, lonRef]);
+      const radioPx = Math.abs(centro.y - norte.y);
+      let puesta = null;
+      for (const grados of (angulos[e.km] || [-90, 90])) {
+        const rad = grados * Math.PI / 180;
+        const x = centro.x + radioPx * Math.cos(rad);
+        const y = centro.y + radioPx * Math.sin(rad);
+        const rect = { x1: x - 22, x2: x + 22, y1: y - 9, y2: y + 9 };
+        if (rect.x1 < 2 || rect.y1 < 2 || rect.x2 > tam.x - 2 || rect.y2 > tam.y - 24) continue;
+        if (ocupadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1)) continue;
+        puesta = { x, y, rect }; break;
+      }
+      if (puesta) {
+        e.marker.setLatLng(mapaCerca.containerPointToLatLng(L.point(puesta.x, puesta.y)));
+        e.marker.setOpacity(1);
+        ocupadas.push({ ...puesta.rect, id: "anillo-" + e.km });
+      } else {
+        e.marker.setOpacity(0);
+      }
+    });
+  }
 }
 
 function aplicarSeleccionTarjetasCerca() {
@@ -804,7 +828,7 @@ function pintarMapaCerca(lista) {
     if (activo) circuloActivo = circulo;
     const latEtiqueta = latRef + (km * 1000) / 111320;
     const etiqueta = L.marker([latEtiqueta, lonRef], {
-      interactive: false, zIndexOffset: 500,
+      interactive: false, zIndexOffset: 100,
       icon: L.divIcon({
         className: "etiqueta-anillo" + (activo ? " activa" : ""),
         html: `<span>${km} km</span>`, iconSize: [44, 20], iconAnchor: [22, 10]

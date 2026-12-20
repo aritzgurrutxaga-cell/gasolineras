@@ -353,12 +353,8 @@ function actualizarPastillasMapa() {
       colocadas.push({ id: "__atribucion", x1: ar.left - cr.left - 4, x2: ar.right - cr.left + 4, y1: ar.top - cr.top - 4, y2: ar.bottom - cr.top + 4 });
     }
   } catch (e) {}
-  const orden = [...marcadoresRuta].sort((a, b) => {
-    const selA = a.id === selectedStationId ? 0 : 1;
-    const selB = b.id === selectedStationId ? 0 : 1;
-    if (selA !== selB) return selA - selB;
-    return a.rank - b.rank;
-  });
+  const prioridad = m => m.rank <= 3 ? m.rank : (m.id === selectedStationId ? 4 : 5);
+  const orden = [...marcadoresRuta].sort((a, b) => prioridad(a) - prioridad(b) || a.rank - b.rank);
   orden.forEach(m => {
     // Tope duro: solo Top 3 del margen activo; la seleccionada siempre
     // se muestra. El resto, solo punto circular pulsable.
