@@ -90,10 +90,7 @@ try {
     lang = savedLang;
   }
   tipoCombustible = localStorage.getItem("comb_gasolineras") || "Diésel";
-  const savedRadio = localStorage.getItem("radio_gasolineras");
-  if (savedRadio) {
-    radioKm = Number(savedRadio);
-  }
+  // El radio arranca siempre en 5 km; no se restaura el último elegido.
 } catch (e) {
   console.warn("El acceso a localStorage está restringido.");
 }
@@ -831,6 +828,7 @@ async function pintarResultados(opciones) {
     });
 
   if (candidatas.length === 0) {
+    if (resetAnillo) radioKm = 5;
     hayResultadosCerca = true;
     estadoCerca = { lista20: [], colPrecio, precioMedio: 0, anillos: calcularAnillos([], colPrecio) };
     mostrarFormularioCerca(false);
@@ -852,11 +850,7 @@ async function pintarResultados(opciones) {
       anillos: calcularAnillos(prov, colPrecio)
     };
     hayResultadosCerca = true;
-    if (resetAnillo) {
-      const conPrecio = estadoCerca.anillos.filter(a => a.precio !== null);
-      radioKm = conPrecio.length
-        ? conPrecio.find(a => a.precio === Math.min(...conPrecio.map(a => a.precio))).km : 20;
-    }
+    if (resetAnillo) radioKm = 5;
     mostrarFormularioCerca(false);
     pintarVistaCerca(false);
   }
@@ -881,14 +875,9 @@ async function pintarResultados(opciones) {
   hayResultadosCerca = true;
 
   if (resetAnillo) {
-    // Escalón con el mejor precio global más cercano
-    const conPrecio = anillos.filter(a => a.precio !== null);
-    if (conPrecio.length) {
-      const global = Math.min(...conPrecio.map(a => a.precio));
-      radioKm = conPrecio.find(a => a.precio === global).km;
-    } else {
-      radioKm = 20;
-    }
+    // Por defecto se muestra el radio de 5 km, aunque más lejos haya
+    // una gasolinera más barata (se ve en su tarjeta de anillo).
+    radioKm = 5;
     guardarEstado();
   }
   mostrarFormularioCerca(false);
