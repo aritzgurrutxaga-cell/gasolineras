@@ -1316,3 +1316,90 @@ body {
 .pagina-cerca .meta-coche .icono-svg { color: #334155; }
 .pagina-cerca .meta-coche-min { color: #1e293b; font-weight: 600; }
 .pagina-cerca .meta-coche-resto { color: #334155; font-weight: 500; }
+
+/* Pulido visual minimalista 20/12/2026: solo trazos, sombras y
+   armonía de color. Sin cambios de layout, textos ni lógica; se
+   conservan ahorro en 2 líneas, encaje de la 1.ª tarjeta y chip
+   de minutos en coche. */
+:root { --coral: #ef4444; }
+.gasolinera-card {
+  border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.gasolinera-card.destacada {
+  border: 1.25px solid var(--coral);
+  box-shadow: 0 2px 10px -2px rgba(239, 68, 68, 0.12);
+}
+.gasolinera-card.seleccionada {
+  border: 1.5px solid #1f2937;
+  box-shadow: 0 2px 8px rgba(31, 41, 55, 0.10);
+}
+.anillo-card {
+  border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.anillo-card.activa {
+  border: 1.25px solid var(--coral);
+  box-shadow: 0 2px 10px -2px rgba(239, 68, 68, 0.12);
+}
+.anillo-card.atenuada { border-style: dashed; }
+.anillo-card.atenuada.activa { border-style: solid; }
+.franja-espectro {
+  border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.franja-espectro.abierta { border-color: #94a3b8; }
+.mapa-cerca, .mapa-ruta {
+  border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+/* Pastillas de precio: borde fino y sombra suave, texto nítido. */
+.marcador-precio span {
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+.marcador-precio.top span { border: 1px solid rgba(71, 85, 105, 0.5); color: #1e293b; }
+.marcador-precio.min5 span { border: 1px solid #cbd5e1; color: #334155; }
+.marcador-precio.destacada span { border: 1px solid var(--coral); }
+.marcador-precio.seleccionada span { border-width: 1px; }
+.marcador-precio.top span::after { border-top-color: rgba(71, 85, 105, 0.5); border-bottom-color: rgba(71, 85, 105, 0.5); border-left-color: rgba(71, 85, 105, 0.5); border-right-color: rgba(71, 85, 105, 0.5); }
+.marcador-precio.min5 span::after { border-top-color: #cbd5e1; border-bottom-color: #cbd5e1; border-left-color: #cbd5e1; border-right-color: #cbd5e1; }
+/* Mapa: tiles suavizados (solo la capa de tiles; pastillas, puntos
+   y controles quedan intactos), zoom y atribución discretos. */
+.leaflet-tile-pane { filter: saturate(0.76) brightness(1.03) contrast(0.97); }
+.leaflet-bar { border: none; box-shadow: none; }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a {
+  background: rgba(255, 255, 255, 0.94); color: #475569;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-weight: 400;
+}
+.leaflet-bar a:first-child, .leaflet-touch .leaflet-bar a:first-child {
+  border-radius: 10px 10px 0 0; border-bottom: none;
+}
+.leaflet-bar a:last-child, .leaflet-touch .leaflet-bar a:last-child {
+  border-radius: 0 0 10px 10px;
+}
+.leaflet-bar a:hover, .leaflet-bar a:focus { background: #ffffff; color: #1e293b; }
+.leaflet-container .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.78); font-size: 9.5px;
+  border-top-left-radius: 6px; color: #64748b; padding: 1px 5px;
+}
+.leaflet-container .leaflet-control-attribution a { color: #64748b; }
+/* Verde salvia sobrio, en armonía con el extremo Barato. */
+.gasolinera-card .ahorro { color: #1d7a4c; }
+/* Mini franja más estilizada. */
+.franja-barra { height: 6px; }
+.franja-marcador { border-width: 2px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.20); }
+.franja-extremo { font-size: 10px; font-weight: 500; }
+.franja-barato { color: #5b8a72; }
+.franja-caro { color: #c07a2e; }
+/* Números alineados y franja de contexto discreta. */
+.precio-grande, .anillo-precio, .anillo-detalle, .otros-precios,
+.gasolinera-card .distancia, .gasolinera-card .municipio,
+.marcador-precio span, .recomendacion-fila dd, .contexto-ruta,
+.fecha-datos, .meta-coche { font-variant-numeric: tabular-nums; }
+.pagina-cerca .cabecera-resultados #titulo-resultados,
+.pagina-cerca .cabecera-resultados .fecha-datos {
+  font-size: 11px; letter-spacing: 0.04em; color: #64748b;
+}

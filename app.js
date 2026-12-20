@@ -76,7 +76,7 @@ const ICONOS = {
   car: '<path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v5h-2.5"/><path d="M3 12v5h2.5"/><path d="M7.5 17h9"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>'
 };
 function iconoSvg(nombre, size) {
-  return '<svg class="icono-svg" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+  return '<svg class="icono-svg" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
 }
 
 let datos = [];
@@ -830,7 +830,7 @@ function pintarMapaCerca(lista) {
     const activo = km === radioKm;
     const circulo = L.circle([latRef, lonRef], {
       radius: km * 1000, color: activo ? "#ef4444" : "#94a3b8",
-      weight: activo ? 2 : 1.5, dashArray: "6 6",
+      weight: activo ? 1.5 : 1.25, opacity: activo ? 0.55 : 0.38, dashArray: "6 6",
       fillColor: activo ? "#ef4444" : "#64748b", fillOpacity: 0.03
     }).addTo(capaCerca);
     if (activo) circuloActivo = circulo;
