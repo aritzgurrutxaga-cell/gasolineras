@@ -408,7 +408,13 @@ function textoDistanciaMin(dato) {
     : t().distancia_fmt.replace("{d}", km.toFixed(2).replace(".", ","));
   const minutos = t().minutos_fmt.replace("{min}", min === 0 ? "<1" : min);
   const bloque = (icono, txt) => `<span class="nowrap con-icono meta-icono">${iconoSvg(icono, 14)}<span>${escapeHtml(txt).replace(/ /g, "\u00A0")}</span></span>`;
-  return bloque("pin", distancia) + bloque("car", minutos);
+  // Minutos en coche resaltados con suavidad (solo Cerca de mí):
+  // «{N} min» en semibold oscuro y el resto («en coche»/«autoz») más suave.
+  const mMin = minutos.match(/^(\S+\smin)\s+(.+)$/);
+  const bloqueCoche = mMin
+    ? `<span class="nowrap con-icono meta-icono meta-coche">${iconoSvg("car", 14)}<span><strong class="meta-coche-min">${escapeHtml(mMin[1]).replace(/ /g, "\u00A0")}</strong>\u00A0<span class="meta-coche-resto">${escapeHtml(mMin[2]).replace(/ /g, "\u00A0")}</span></span></span>`
+    : bloque("car", minutos);
+  return bloque("pin", distancia) + bloqueCoche;
 }
 
 // Tiempo y distancia por carretera de la referencia (ubicación actual o,
@@ -892,7 +898,7 @@ function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
         <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
         <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
         <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
-        ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € <span class="nowrap">por repostaje</span> <span class="nowrap">frente a la media</span>`}</p>` : ""}
+        ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu<br><span class="nowrap ahorro-l2">betetze bakoitzean (batez beste)</span>` : `Ahorras ${ahorro} €<br><span class="nowrap ahorro-l2">por repostaje frente a la media</span>`}</p>` : ""}
       </div>
       <div class="col-precio">
         ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}

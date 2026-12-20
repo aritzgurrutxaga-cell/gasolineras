@@ -1299,3 +1299,20 @@ body {
   top: -5px; left: 28px; width: 8px; height: 8px;
   border-left-color: #cbd5e1; border-top-color: #cbd5e1;
 }
+
+/* Encajar 1.ª tarjeta + minutos en coche 20/12/2026 (solo Cerca de mí):
+   ahorro en 2 líneas limpias, mapa 8 px más bajo y chip neutro de
+   minutos para que el contorno inferior entre entero sin scroll. */
+.mapa-cerca { height: clamp(182px, 25vh, 212px); min-height: 182px; }
+.pagina-cerca .gasolinera-card .ahorro { line-height: 1.35; padding-right: 0; }
+.pagina-cerca .gasolinera-card .ahorro .ahorro-l2 {
+  font-size: 0.71rem; letter-spacing: -0.01em; white-space: nowrap;
+}
+.pagina-cerca .meta-coche {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #f1f5f9; border: none; border-radius: 6px;
+  padding: 2px 7px; line-height: 1.2; max-width: 100%;
+}
+.pagina-cerca .meta-coche .icono-svg { color: #334155; }
+.pagina-cerca .meta-coche-min { color: #1e293b; font-weight: 600; }
+.pagina-cerca .meta-coche-resto { color: #334155; font-weight: 500; }
