@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=80">
+  <link rel="stylesheet" href="styles.css?v=81">
 
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4561237649685966" crossorigin="anonymous"></script>
 </head>
@@ -45,49 +45,48 @@
       </div>
     </div>
 
-    <nav class="tabs">
-      <a id="tab-cerca" class="tab active" href="./"><svg class="icono-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/></svg><span>Cerca de mí</span></a>
-      <a id="tab-itinerario" class="tab" href="./itinerario.html"><svg class="icono-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>Itinerario</span></a>
-    </nav>
-
     <div id="recomendacion"></div>
 
 
     <section id="pantalla-inicio" class="screen hidden">
-      <p id="subtitulo" class="subtitulo">Compara precios en tiempo real y ahorra en cada repostaje.</p>
-
-      <button id="btn-ubicacion" class="btn-principal" type="button">
-        <span id="btn-ubicacion-text"><svg class="icono-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Mostrar gasolineras</span></span>
-        <small id="btn-ubicacion-sub">Es recomendable permitir la ubicación para buscar</small>
-      </button>
-    </section>
-
-    <section id="pantalla-localizando" class="screen hidden">
-      <p id="texto-localizando" class="mensaje">⏳ Localizando...</p>
-    </section>
-
-    <section id="pantalla-manual" class="screen hidden">
-      <p id="texto-municipio" class="texto-centro"><svg class="icono-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Escribe tu municipio:</span></p>
-
-      <div class="autocomplete">
-        <input id="input-municipio" class="select" type="search" autocomplete="off" placeholder="Buscar...">
-        <div id="sugerencias-municipio" class="sugerencias hidden"></div>
+      <h2 id="subtitulo" class="titulo-inicial">Las gasolineras más baratas cerca de ti</h2>
+      <p id="texto-municipio" class="texto-centro hidden"></p>
+      <div class="campo-ubicacion">
+        <svg class="icono-svg pin-campo" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <div class="autocomplete">
+          <input id="input-municipio" class="select" type="search" autocomplete="off" placeholder="¿Dónde estás?">
+          <div id="sugerencias-municipio" class="sugerencias hidden"></div>
+        </div>
+        <button id="btn-ubicacion" class="btn-gps" type="button" aria-label="Usar mi ubicación" title="Usar mi ubicación">
+          <span id="btn-ubicacion-text"><svg class="icono-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+        </button>
       </div>
-
+      <small id="btn-ubicacion-sub" class="hidden"></small>
       <div class="filtros-grid">
         <div class="radio-group fuel-group">
           <button class="fuel-btn active" type="button" data-fuel="Diésel">Diésel</button>
           <button class="fuel-btn" type="button" data-fuel="G95">G95</button>
         </div>
       </div>
-      <button id="btn-confirmar" class="btn-principal compacto" type="button">Buscar</button>
+      <button id="btn-confirmar" class="btn-principal compacto" type="button">Buscar cerca de mí</button>
+      <div class="divisor-viaje"><span id="divisor-viaje-texto">¿Sales de viaje?</span></div>
+      <a id="btn-anadir-destino" class="btn-secundario-ruta" href="./itinerario.html"><svg class="icono-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>+ Añadir destino (en ruta)</span></a>
     </section>
 
+    <section id="pantalla-localizando" class="screen hidden">
+      <p id="texto-localizando" class="mensaje">⏳ Localizando...</p>
+    </section>
+
+    <section id="pantalla-manual" class="screen hidden"></section>
+
     <section id="pantalla-resultados" class="screen hidden">
-      <button id="barra-resumen-cerca" class="barra-resumen hidden" type="button" aria-expanded="false">
-        <span id="barra-resumen-cerca-texto" class="barra-resumen-texto"></span>
-        <span id="barra-resumen-cerca-editar" class="barra-resumen-editar">Editar</span>
-      </button>
+      <div id="barra-partida-cerca" class="barra-partida hidden">
+        <button id="barra-resumen-cerca" class="barra-resumen" type="button" aria-expanded="false">
+          <span id="barra-resumen-cerca-texto" class="barra-resumen-texto"></span>
+          <span class="barra-chevron" aria-hidden="true">▾</span>
+        </button>
+        <a id="btn-mas-ruta" class="btn-mas-ruta" href="./itinerario.html"><svg class="icono-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>+ Ruta</span></a>
+      </div>
 
       <div id="bloque-formulario-cerca">
         <div class="cabecera-buscar">
@@ -143,7 +142,7 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=53"></script>
+  <script src="app.js?v=54"></script>
   <script src="recomendacion.js?v=4"></script>
 </body>
 </html>

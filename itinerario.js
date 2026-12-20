@@ -5,7 +5,7 @@ const TRAD_RUTA = {
     subtitulo: "Gasolindegi merkeenak bidean.",
     origen: "Jatorria",
     destino: "Helmuga",
-    placeholder: "Bilatu...",
+    placeholder: "Bilatu...", placeholder_destino: "Nora zoaz?", quitar_destino: "Kendu helmuga eta itzuli ingurura",
     btn_ruta: "Bilatu bidean",
     editar: "Aldatu",
     cancelar: "Utzi",
@@ -32,7 +32,7 @@ const TRAD_RUTA = {
     subtitulo: "Las gasolineras más baratas por el camino.",
     origen: "Origen",
     destino: "Destino",
-    placeholder: "Buscar...",
+    placeholder: "Buscar...", placeholder_destino: "¿A dónde vas?", quitar_destino: "Quitar destino y volver a cerca de ti",
     btn_ruta: "Buscar por el camino",
     editar: "Editar",
     cancelar: "Cancelar",
@@ -158,8 +158,8 @@ function aplicarIdioma() {
   document.documentElement.lang = lang;
   btnEu.classList.toggle("active", lang === "eu");
   btnEs.classList.toggle("active", lang === "es");
-  $("tab-cerca").innerHTML = iconoSvg("fuel", 18) + "<span>" + escapeHtml(t().tab_cerca) + "</span>";
-  $("tab-itinerario").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().tab_itinerario) + "</span>";
+  const btnQuitar = $("btn-quitar-destino");
+  if (btnQuitar) { btnQuitar.setAttribute("aria-label", t().quitar_destino); btnQuitar.title = t().quitar_destino; }
   $("pie-telegram").textContent = t().pie_telegram;
   $("pie-precios").textContent = t().pie_precios;
   $("pie-privacidad").textContent = t().pie_privacidad;
@@ -168,9 +168,8 @@ function aplicarIdioma() {
   $("label-origen").textContent = t().origen;
   $("label-destino").textContent = t().destino;
   inputOrigen.placeholder = t().placeholder;
-  inputDestino.placeholder = t().placeholder;
+  inputDestino.placeholder = t().placeholder_destino;
   $("btn-ruta").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().btn_ruta) + "</span>";
-  $("barra-resumen-editar").textContent = t().editar;
   $("btn-cancelar-ruta").textContent = t().cancelar;
   if (ultimaRuta) pintarResultadosRuta();
 }
@@ -419,7 +418,8 @@ function actualizarBarraResumen() {
 function mostrarFormularioRuta(abierto) {
   formularioRutaAbierto = abierto;
   $("bloque-formulario").classList.toggle("hidden", !abierto);
-  $("barra-resumen").classList.toggle("hidden", abierto || !hayResultadosRuta);
+  const partidaRuta = $("barra-partida-ruta");
+  if (partidaRuta) partidaRuta.classList.toggle("hidden", abierto || !hayResultadosRuta);
   $("barra-resumen").setAttribute("aria-expanded", String(abierto));
   $("btn-cancelar-ruta").classList.toggle("hidden", !(abierto && hayResultadosRuta));
   if (mapa) {

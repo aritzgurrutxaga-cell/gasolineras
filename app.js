@@ -1,6 +1,7 @@
 const TRAD = {
   eu: {
-    subtitulo: "Konparatu prezioak eta aurreztu depositua betetzean.",
+    subtitulo: "Gasolindegirik merkeenak zure inguruan",
+    placeholder_ubicacion: "Non zaude?", btn_buscar_cerca: "Inguruan bilatu", divisor_viaje: "Bidaiara zoaz?", anadir_destino: "+ Helmuga gehitu (bidean)", mas_ruta: "+ Helmuga", cerca_de_ti: "Inguruan",
     btn_inicio: "Erakutsi gasolindegiak",
     btn_inicio_sub: "Gomendagarria da kokapena onartzea bilatzeko",
     localizando: "⏳ Kokapena bilatzen...",
@@ -33,7 +34,8 @@ const TRAD = {
     pie_privacidad: "Pribatutasuna eta cookieak"
   },
   es: {
-    subtitulo: "Compara precios en tiempo real y ahorra en cada repostaje.",
+    subtitulo: "Las gasolineras más baratas cerca de ti",
+    placeholder_ubicacion: "¿Dónde estás?", btn_buscar_cerca: "Buscar cerca de mí", divisor_viaje: "¿Sales de viaje?", anadir_destino: "+ Añadir destino (en ruta)", mas_ruta: "+ Ruta", cerca_de_ti: "Cerca de ti",
     btn_inicio: "Mostrar gasolineras",
     btn_inicio_sub: "Es recomendable permitir la ubicación para buscar",
     localizando: "⏳ Localizando...",
@@ -171,7 +173,7 @@ function mostrarPantalla(nombre) {
 
   if (nombre === "inicio") pantallaInicio.classList.remove("hidden");
   if (nombre === "localizando") pantallaLocalizando.classList.remove("hidden");
-  if (nombre === "manual") pantallaManual.classList.remove("hidden");
+  if (nombre === "manual") pantallaInicio.classList.remove("hidden");
   if (nombre === "resultados") pantallaResultados.classList.remove("hidden");
 }
 
@@ -206,11 +208,14 @@ function aplicarIdioma() {
   if (piePrivacidad) piePrivacidad.textContent = t().pie_privacidad;
   document.querySelectorAll(".fuel-btn").forEach(btn => { if (btn.dataset.fuel === "Diésel") btn.textContent = lang === "eu" ? "Diesel" : "Diésel"; });
   subtitulo.textContent = t().subtitulo;
-  btnUbicacionText.innerHTML = iconoSvg("pin", 18) + "<span>" + escapeHtml(t().btn_inicio) + "</span>";
-  btnUbicacionSub.textContent = t().btn_inicio_sub;
-  textoMunicipio.innerHTML = iconoSvg("pin", 14) + "<span>" + escapeHtml(t().escribe_muni) + "</span>";
-  inputMunicipio.placeholder = t().placeholder;
-  btnConfirmar.textContent = t().btn_confirmar;
+  inputMunicipio.placeholder = t().placeholder_ubicacion;
+  btnConfirmar.textContent = t().btn_buscar_cerca;
+  const divViaje = document.getElementById("divisor-viaje-texto");
+  if (divViaje) divViaje.textContent = t().divisor_viaje;
+  const btnAnadir = document.getElementById("btn-anadir-destino");
+  if (btnAnadir) btnAnadir.innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().anadir_destino) + "</span>";
+  const btnMasRuta = document.getElementById("btn-mas-ruta");
+  if (btnMasRuta) btnMasRuta.innerHTML = iconoSvg("route", 16) + "<span>" + escapeHtml(t().mas_ruta) + "</span>";
 
   if (tituloBuscar) tituloBuscar.textContent = t().titulo_buscar;
 
@@ -463,9 +468,14 @@ function etiquetaCombustibleCerca() {
 
 function actualizarBarraResumenCerca() {
   const texto = document.getElementById("barra-resumen-cerca-texto");
-  const editar = document.getElementById("barra-resumen-cerca-editar");
   if (texto) texto.textContent = (origenGPS ? t().mi_ubicacion : (muniRef || "")) + " · " + etiquetaCombustibleCerca();
-  if (editar) editar.textContent = t().editar;
+  const btnMasRuta = document.getElementById("btn-mas-ruta");
+  if (btnMasRuta) {
+    const p = new URLSearchParams();
+    if (!origenGPS && muniRef) p.set("origen", muniRef);
+    p.set("combustible", tipoCombustible === "Diésel" ? "diesel" : "g95");
+    btnMasRuta.href = "./itinerario.html?" + p.toString();
+  }
   if (btnBuscarAjustes) btnBuscarAjustes.textContent = t().buscar;
   if (btnCancelarCerca) btnCancelarCerca.textContent = t().cancelar;
 }
@@ -473,10 +483,9 @@ function actualizarBarraResumenCerca() {
 function mostrarFormularioCerca(abierto) {
   formularioCercaAbierto = abierto;
   if (bloqueFormularioCerca) bloqueFormularioCerca.classList.toggle("hidden", !abierto);
-  if (barraResumenCerca) {
-    barraResumenCerca.classList.toggle("hidden", abierto || !hayResultadosCerca);
-    barraResumenCerca.setAttribute("aria-expanded", String(abierto));
-  }
+  const partida = document.getElementById("barra-partida-cerca");
+  if (partida) partida.classList.toggle("hidden", abierto || !hayResultadosCerca);
+  if (barraResumenCerca) barraResumenCerca.setAttribute("aria-expanded", String(abierto));
   if (btnCancelarCerca) btnCancelarCerca.classList.toggle("hidden", !(abierto && hayResultadosCerca));
   actualizarBarraResumenCerca();
   if (mapaCerca) setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 60);
@@ -760,9 +769,7 @@ function pintarVistaCerca(reencuadrar) {
   actualizarBarraResumenCerca();
   pintarFechaDatos();
   if (tituloResultados) {
-    tituloResultados.textContent = origenGPS
-      ? (lang === "eu" ? "Zure kokapenetik gertuko emaitzak" : "Resultados cerca de tu ubicación")
-      : t().titulo_resultados.replace("{m}", muniRef || "");
+    tituloResultados.textContent = t().cerca_de_ti + " ·";
   }
   try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;
@@ -1080,7 +1087,6 @@ btnEs.addEventListener("click", () => {
 btnUbicacion.addEventListener("click", iniciarGeolocalizacion);
 
 inputMunicipio.addEventListener("input", () => {
-  textoMunicipio.innerHTML = iconoSvg("pin", 14) + "<span>" + escapeHtml(t().escribe_muni) + "</span>";
   pintarSugerencias(inputMunicipio, sugerenciasMunicipio);
 });
 
@@ -1121,7 +1127,8 @@ sugerenciasMunicipioAjustes.addEventListener("click", e => {
 });
 
 btnConfirmar.addEventListener("click", () => {
-  buscarPorMunicipio(inputMunicipio.value);
+  if (inputMunicipio.value.trim()) buscarPorMunicipio(inputMunicipio.value);
+  else iniciarGeolocalizacion();
 });
 
 inputMunicipio.addEventListener("keydown", e => {
