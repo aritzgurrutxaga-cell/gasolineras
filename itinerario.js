@@ -16,7 +16,7 @@ const TRAD_RUTA = {
     sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil.",
     error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
     error_con: "Konexio errorea.",
-    resumen: "{km} km · {h} · {n} gasolindegi", hasta_min: "+{min} min arte", mismo_min: "Min. bera", sin_estaciones: "Estaziorik ez", sin_en_margen: "Ez dago gasolindegirik desbideratze-muga horretan.",
+    resumen: "{km} km · {h} · {n} gasolind.", hasta_min: "≤ {min} min", desvio_maximo: "GEHIENEZKO DESBIDERATZEA", mismo_min: "Min. bera", sin_estaciones: "Estaziorik ez", sin_en_margen: "Ez dago gasolindegirik desbideratze-muga horretan.",
     desde_salida: "Irteeratik {km} km-ra · {d} km-ko desbideratzea",
     desde_salida_min: "Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
     desde_salida_sin: "Irteeratik {km} km-ra · desbideratzerik gabe",
@@ -43,7 +43,7 @@ const TRAD_RUTA = {
     sin_resultados: "No se han encontrado gasolineras cerca de la ruta.",
     error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
     error_con: "Error de conexión.",
-    resumen: "{km} km · {h} · {n} gasolineras", hasta_min: "Hasta +{min} min", mismo_min: "Mismo mín.", sin_estaciones: "Sin estaciones", sin_en_margen: "No hay gasolineras dentro de ese margen de desvío.",
+    resumen: "{km} km · {h} · {n} est.", hasta_min: "≤ {min} min", desvio_maximo: "DESVÍO MÁXIMO", mismo_min: "Mismo mín.", sin_estaciones: "Sin estaciones", sin_en_margen: "No hay gasolineras dentro de ese margen de desvío.",
     desde_salida: "A {km} km de la salida · desvío de {d} km",
     desde_salida_min: "A {km} km de la salida · desvío de +{min} min",
     desde_salida_sin: "A {km} km de la salida · sin desvío",
@@ -152,9 +152,9 @@ function pintarFechaDatos() {
   if (!el || !fechaDescargaDatos) return;
   const f = new Date(fechaDescargaDatos);
   if (Number.isNaN(f.getTime())) return;
-  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit" });
   const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
-  el.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+  el.textContent = fechaTxt + " " + horaTxt;
 }
 
 function aplicarIdioma() {
@@ -344,6 +344,15 @@ function actualizarPastillasMapa() {
   const colocadas = [];
   const ancho = 68, alto = 32;
   const tam = mapa.getSize();
+  // La atribución Leaflet/OSM es obstáculo: ninguna pastilla encima.
+  try {
+    const atrib = mapa.getContainer().querySelector(".leaflet-control-attribution");
+    if (atrib) {
+      const cr = mapa.getContainer().getBoundingClientRect();
+      const ar = atrib.getBoundingClientRect();
+      colocadas.push({ id: "__atribucion", x1: ar.left - cr.left - 4, x2: ar.right - cr.left + 4, y1: ar.top - cr.top - 4, y2: ar.bottom - cr.top + 4 });
+    }
+  } catch (e) {}
   const orden = [...marcadoresRuta].sort((a, b) => {
     const selA = a.id === selectedStationId ? 0 : 1;
     const selB = b.id === selectedStationId ? 0 : 1;
@@ -371,10 +380,19 @@ function actualizarPastillasMapa() {
     }
     const forzada = m.id === selectedStationId || m.rank <= 3;
     if (!elegida && forzada) {
+      // Forzada (Top 3/seleccionada): dirección con menor solape,
+      // para no montarse sobre la atribución ni otras pastillas.
+      let mejorSolape = Infinity;
       for (const dir of DIRECCIONES_PASTILLA) {
         const cx = p.x + dir.dx, cy = p.y + dir.dy;
         const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
-        if (rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2) { elegida = { dir, rect }; break; }
+        if (!(rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2)) continue;
+        const solape = colocadas.filter(o => o.id !== m.id).reduce((s, o) => {
+          const ox = Math.max(0, Math.min(rect.x2, o.x2) - Math.max(rect.x1, o.x1));
+          const oy = Math.max(0, Math.min(rect.y2, o.y2) - Math.max(rect.y1, o.y1));
+          return s + ox * oy;
+        }, 0);
+        if (solape < mejorSolape) { mejorSolape = solape; elegida = { dir, rect }; if (!solape) break; }
       }
       if (!elegida) {
         const dir = DIRECCIONES_PASTILLA[0];
@@ -492,7 +510,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
     radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
     fillOpacity: 0, opacity: 0, interactive: false
   }).addTo(capaRuta);
-  mapa.fitBounds(linea.getBounds(), { padding: [30, 30] });
+  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58] });
   actualizarPastillasMapa();
   setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 50);
 }
@@ -533,6 +551,8 @@ function mostrarFormularioRuta(abierto) {
   $("btn-cancelar-ruta").classList.toggle("hidden", !(abierto && hayResultadosRuta));
   const esc = $("escalones-ruta");
   if (esc) esc.classList.toggle("hidden", abierto || !hayResultadosRuta);
+  const etq = $("etiqueta-desvio-maximo");
+  if (etq) { etq.textContent = t().desvio_maximo; etq.classList.toggle("hidden", abierto || !hayResultadosRuta); }
   if (mapa) {
     setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 60);
   }
@@ -543,9 +563,9 @@ function fechaTextoRuta() {
   if (!fechaDescargaDatos) return "";
   const f = new Date(fechaDescargaDatos);
   if (Number.isNaN(f.getTime())) return "";
-  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit" });
   const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
-  return (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+  return fechaTxt + " " + horaTxt;
 }
 
 // Minutos extra TOTALES de desvío por gasolinera:
@@ -609,6 +629,8 @@ function pintarEscalonesRuta() {
     return `<button type="button" class="anillo-card${activa ? " activa" : ""}${atenuada ? " atenuada" : ""}" data-escalon="${e.min}" aria-pressed="${activa}"><span class="anillo-titulo">${escapeHtml(titulo)}</span>${cuerpo}</button>`;
   }).join("");
   cont.classList.toggle("hidden", formularioRutaAbierto || !hayResultadosRuta);
+  const etq = $("etiqueta-desvio-maximo");
+  if (etq) { etq.textContent = t().desvio_maximo; etq.classList.toggle("hidden", formularioRutaAbierto || !hayResultadosRuta); }
   cont.querySelectorAll("[data-escalon]").forEach(btn => {
     btn.addEventListener("click", () => {
       margenDesvioMin = Number(btn.dataset.escalon);
@@ -644,9 +666,9 @@ async function pintarResultadosRuta(colapsar, resetMargen) {
   resumenRuta.textContent = t().resumen
     .replace("{km}", Math.round(ultimaRuta.distanciaKm))
     .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
-    .replace("{n}", filtrada.length) + (fechaTextoRuta() ? " · " + fechaTextoRuta() : "");
+    .replace("{n}", filtrada.length);
   const fechaEl = $("fecha-datos-ruta");
-  if (fechaEl) fechaEl.textContent = "";
+  if (fechaEl) fechaEl.textContent = fechaTextoRuta();
   $("contexto-ruta").classList.remove("hidden");
   hayResultadosRuta = true;
   actualizarBarraResumen();
@@ -710,7 +732,7 @@ async function pintarResultadosRuta(colapsar, resetMargen) {
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle">${formatearDetalleRuta(detalle)}</span></p>
           <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € <span class="nowrap">por repostaje</span> <span class="nowrap">frente a la media</span>`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} €<br><span class="nowrap">por repostaje frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : `<span class="badge-hueco"></span>`}
@@ -742,6 +764,7 @@ async function buscarRuta() {
   ocultarSugerencias();
   $("contexto-ruta").classList.add("hidden");
   const escCarga = $("escalones-ruta"); if (escCarga) escCarga.classList.add("hidden");
+  const etqCarga = $("etiqueta-desvio-maximo"); if (etqCarga) etqCarga.classList.add("hidden");
   resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().cargando)}</div>`;
 
   try {

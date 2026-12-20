@@ -1163,3 +1163,11 @@ body {
 .marcador-precio.destacada span::after { border-top-color: #ef4444; border-bottom-color: #ef4444; border-left-color: #ef4444; border-right-color: #ef4444; }
 .marcador-precio.seleccionada:not(.destacada) span::after { border-top-color: #1f2937; border-bottom-color: #1f2937; border-left-color: #1f2937; border-right-color: #1f2937; }
 .gasolinera-card .ahorro { font-size: 0.8rem; }
+
+/* Desvío máximo y remates ruta 20/12/2026 */
+.etiqueta-desvio-maximo { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin: 0 2px 4px; }
+.etiqueta-desvio-maximo.hidden { display: none !important; }
+.pagina-itinerario .mapa-ruta { height: clamp(180px, 26vh, 215px); }
+.pagina-itinerario .gasolinera-card .ahorro { font-size: 0.78rem; padding-right: 12px; }
+.pagina-itinerario .gasolinera-card .ahorro .nowrap { white-space: nowrap; }
+.pagina-itinerario .contexto-ruta .fecha-datos { white-space: nowrap; }
