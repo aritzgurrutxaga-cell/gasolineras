@@ -1115,3 +1115,23 @@ body {
 .btn-quitar-destino{flex:0 0 auto;width:46px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#475569;font-size:1.35rem;text-decoration:none}
 .pagina-cerca .cabecera-resultados{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 .pagina-cerca .cabecera-resultados #titulo-resultados{flex:0 0 auto}
+
+
+/* Sincronización top lista ↔ mapa y selección bidireccional 20/12/2026 */
+.gasolinera-card { cursor: pointer; }
+.gasolinera-card.seleccionada {
+  border: 2px solid #1f2937; background: #f1f5f9;
+  box-shadow: 0 4px 14px rgba(31, 41, 55, 0.18);
+}
+.gasolinera-card.destacada.seleccionada { border-color: #1f2937; }
+.marcador-precio.top span {
+  border: 2px solid #1f2937; color: #1f2937; background: #ffffff;
+}
+.marcador-precio.seleccionada span {
+  background: #1f2937; border: 2px solid #1f2937; color: #ffffff;
+  transform: scale(1.07);
+}
+.marcador-precio.destacada.seleccionada span {
+  background: #ef4444; border-color: #ef4444; color: #ffffff;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4.5px #1f2937, 0 2px 6px rgba(15,23,42,0.25);
+}

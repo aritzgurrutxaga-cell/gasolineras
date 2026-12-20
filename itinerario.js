@@ -295,13 +295,29 @@ function gasolinerasEnRuta() {
 let mapa = null;
 let capaRuta = null;
 let marcadoresRuta = [];
+let selectedStationId = null;
+let circuloSeleccionRuta = null;
 
-function iconoPrecio(precio, destacada) {
+function idEstacion(g) {
+  return [g.lat_num.toFixed(5), g.lon_num.toFixed(5), g["Rótulo"] || "", g["Municipio"] || ""].join("|");
+}
+
+const DIRECCIONES_PASTILLA = [
+  { nombre: "arriba", dx: 0, dy: -22, anchor: [32, 36] },
+  { nombre: "abajo", dx: 0, dy: 22, anchor: [32, -8] },
+  { nombre: "derecha", dx: 70, dy: 0, anchor: [-38, 14] },
+  { nombre: "izquierda", dx: -70, dy: 0, anchor: [102, 14] }
+];
+
+function iconoPrecio(m, direccion) {
+  const seleccionada = m.id === selectedStationId;
+  const dir = DIRECCIONES_PASTILLA.find(d => d.nombre === direccion) || DIRECCIONES_PASTILLA[0];
   return L.divIcon({
-    className: "marcador-precio con-precio" + (destacada ? " destacada" : ""),
-    html: `<span>${precio}</span>`,
+    className: "marcador-precio con-precio" + (m.esMasBarata ? " destacada" : "") +
+      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : ""),
+    html: `<span>${m.precio}</span>`,
     iconSize: [64, 28],
-    iconAnchor: [32, 14]
+    iconAnchor: dir.anchor
   });
 }
 
@@ -314,29 +330,102 @@ function iconoPunto() {
   });
 }
 
-// Anticolisión ligera pastilla ↔ pastilla: la más barata siempre; el
-// resto, por precio ascendente (la lista ya viene ordenada así), solo si
-// su rectángulo no pisa ninguna pastilla ya puesta. NO se comprueba
-// contra los puntos circulares: en una ruta densa toda pastilla tapa
-// algún punto vecino y solo quedaba la más barata. Los puntos quedan
-// por debajo por zIndexOffset, que basta para que no molesten.
+// Anticolisión pastilla ↔ pastilla probando 4 direcciones antes de
+// descartar. Prioridad estricta: seleccionada (forzada), #1, #2, #3 y
+// resto por precio. NO contra puntos circulares: quedan por debajo.
 function actualizarPastillasMapa() {
   if (!mapa || !marcadoresRuta.length) return;
+  if (!Number.isFinite(mapa.getZoom())) return;
   const colocadas = [];
-  const ancho = 68, alto = 32; // pastilla 64×28 + ~4px de margen
-  marcadoresRuta.forEach(m => {
-    const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
-    const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
-    const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
-    const mostrar = m.esMasBarata && !colocadas.length ? true : !choca;
-    if (mostrar) colocadas.push(rect);
-    if (m.conPrecio !== mostrar) {
-      m.conPrecio = mostrar;
-      m.marker.setIcon(mostrar ? iconoPrecio(m.precio, m.esMasBarata) : iconoPunto());
-    }
-    // Pastillas siempre por encima de los puntos; la más barata, la primera
-    m.marker.setZIndexOffset(m.esMasBarata ? 2000 : (mostrar ? 1000 : 0));
+  const ancho = 68, alto = 32;
+  const tam = mapa.getSize();
+  const orden = [...marcadoresRuta].sort((a, b) => {
+    const selA = a.id === selectedStationId ? 0 : 1;
+    const selB = b.id === selectedStationId ? 0 : 1;
+    if (selA !== selB) return selA - selB;
+    return a.rank - b.rank;
   });
+  orden.forEach(m => {
+    const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
+    let elegida = null;
+    for (const dir of DIRECCIONES_PASTILLA) {
+      const cx = p.x + dir.dx, cy = p.y + dir.dy;
+      const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
+      const dentro = rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2;
+      if (!dentro) continue;
+      const choca = colocadas.some(r => r.id !== m.id && rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
+      if (!choca) { elegida = { dir, rect }; break; }
+    }
+    const forzada = m.id === selectedStationId || m.rank === 1;
+    if (!elegida && forzada) {
+      for (const dir of DIRECCIONES_PASTILLA) {
+        const cx = p.x + dir.dx, cy = p.y + dir.dy;
+        const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
+        if (rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2) { elegida = { dir, rect }; break; }
+      }
+      if (!elegida) {
+        const dir = DIRECCIONES_PASTILLA[0];
+        elegida = { dir, rect: { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y + dir.dy - alto / 2, y2: p.y + dir.dy + alto / 2 } };
+      }
+    }
+    const mostrar = !!elegida;
+    if (mostrar) colocadas.push({ ...elegida.rect, id: m.id });
+    const firma = mostrar ? elegida.dir.nombre + "|" + (m.id === selectedStationId) + "|" + m.rank : "punto";
+    if (m.firmaIcono !== firma) {
+      m.firmaIcono = firma;
+      m.conPrecio = mostrar;
+      m.marker.setIcon(mostrar ? iconoPrecio(m, elegida.dir.nombre) : iconoPunto());
+    }
+    m.marker.setZIndexOffset(m.id === selectedStationId ? 3000 :
+      (m.rank === 1 ? 2000 : (mostrar && m.rank <= 3 ? 1500 : (mostrar ? 1000 : 0))));
+  });
+  if (circuloSeleccionRuta) {
+    const sel = marcadoresRuta.find(m => m.id === selectedStationId);
+    if (sel) {
+      circuloSeleccionRuta.setLatLng(sel.marker.getLatLng());
+      circuloSeleccionRuta.setStyle({ opacity: 1, fillOpacity: 1 });
+    } else {
+      circuloSeleccionRuta.setStyle({ opacity: 0, fillOpacity: 0 });
+    }
+  }
+}
+
+function aplicarSeleccionTarjetasRuta() {
+  resultadosRuta.querySelectorAll("[data-station-id]").forEach(card => {
+    const activa = card.dataset.stationId === selectedStationId;
+    card.classList.toggle("seleccionada", activa);
+    card.setAttribute("aria-pressed", String(activa));
+  });
+}
+
+function seleccionarEstacionRuta(id, origen) {
+  selectedStationId = (selectedStationId === id) ? null : id;
+  aplicarSeleccionTarjetasRuta();
+  actualizarPastillasMapa();
+  if (!selectedStationId) return;
+  const m = marcadoresRuta.find(x => x.id === selectedStationId);
+  if (origen === "tarjeta") {
+    const contenedor = $("mapa-ruta");
+    if (contenedor) {
+      const rect = contenedor.getBoundingClientRect();
+      const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+      if (rect.top < 0 || visible < rect.height / 2) {
+        window.scrollTo({ top: window.scrollY + rect.top - 8, behavior: "smooth" });
+      }
+    }
+  }
+  if (m && mapa) {
+    try { mapa.panTo(m.marker.getLatLng(), { animate: true }); } catch (e) {}
+  }
+  if (origen === "mapa") {
+    const card = resultadosRuta.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
+    if (card) {
+      const r = card.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }
 }
 
 function pintarMapa(lista, precioMin, colPrecio) {
@@ -374,17 +463,24 @@ function pintarMapa(lista, precioMin, colPrecio) {
       { direction: "top" });
   });
 
-  marcadoresRuta = lista.map(g => {
+  marcadoresRuta = lista.map((g, idx) => {
     const precio = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€" : "—";
     const esMasBarata = g[colPrecio] === precioMin;
+    const id = idEstacion(g);
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
+      .on("click", () => seleccionarEstacionRuta(id, "mapa"))
       .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
-    return { marker, precio, esMasBarata, conPrecio: false };
+    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
   });
 
+  circuloSeleccionRuta = L.circleMarker([inicio.lat, inicio.lon], {
+    radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
+    fillOpacity: 0, opacity: 0, interactive: false
+  }).addTo(capaRuta);
   mapa.fitBounds(linea.getBounds(), { padding: [30, 30] });
+  actualizarPastillasMapa();
   setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 50);
 }
 
@@ -464,6 +560,9 @@ function pintarResultadosRuta(colapsar) {
     ? preciosRuta.reduce((s, p) => s + p, 0) / preciosRuta.length
     : -Infinity;
 
+  if (selectedStationId && !lista.slice(0, 50).some(g => idEstacion(g) === selectedStationId)) {
+    selectedStationId = null;
+  }
   pintarMapa(lista, precioMin, colPrecio);
 
   if (!lista.length) {
@@ -491,7 +590,7 @@ function pintarResultadosRuta(colapsar) {
       : "N/A";
 
     return `
-      <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
+      <article class="gasolinera-card${esMasBarata ? " destacada" : ""}${idEstacion(g) === selectedStationId ? " seleccionada" : ""}" data-station-id="${escapeHtml(idEstacion(g))}" tabindex="0" aria-pressed="${idEstacion(g) === selectedStationId}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle" data-desvio-idx="${idx}">${formatearDetalleRuta(detalle)}</span></p>
@@ -664,6 +763,20 @@ async function cargarDatosRuta() {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_con)}</div>`;
   }
 }
+
+resultadosRuta.addEventListener("click", e => {
+  if (e.target.closest(".btn-navegar")) { e.stopPropagation(); return; }
+  const card = e.target.closest("[data-station-id]");
+  if (card) seleccionarEstacionRuta(card.dataset.stationId, "tarjeta");
+});
+resultadosRuta.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const card = e.target.closest("[data-station-id]");
+  if (card && !e.target.closest(".btn-navegar")) {
+    e.preventDefault();
+    seleccionarEstacionRuta(card.dataset.stationId, "tarjeta");
+  }
+});
 
 btnEu.addEventListener("click", () => { lang = "eu"; aplicarIdioma(); guardarEstado(); });
 btnEs.addEventListener("click", () => { lang = "es"; aplicarIdioma(); guardarEstado(); });

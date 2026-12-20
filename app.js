@@ -107,6 +107,8 @@ let estadoCerca = null; // {lista20, colPrecio, precioMedio, anillos}
 let mapaCerca = null;
 let capaCerca = null;
 let marcadoresCerca = [];
+let selectedStationId = null;
+let circuloSeleccionCerca = null;
 let etiquetasAnillo = [];
 // Minutos y km por carretera ya calculados con OSRM, por referencia y gasolinera
 const cacheMinutosSeg = new Map();
@@ -547,43 +549,130 @@ function pintarAnillos() {
   });
 }
 
-function iconoPrecioCerca(precio, destacada) {
+function idEstacion(g) {
+  return [g.lat_num.toFixed(5), g.lon_num.toFixed(5), g["Rótulo"] || "", g["Municipio"] || ""].join("|");
+}
+
+const DIRECCIONES_PASTILLA = [
+  { nombre: "arriba", dx: 0, dy: -22, anchor: [32, 36] },
+  { nombre: "abajo", dx: 0, dy: 22, anchor: [32, -8] },
+  { nombre: "derecha", dx: 70, dy: 0, anchor: [-38, 14] },
+  { nombre: "izquierda", dx: -70, dy: 0, anchor: [102, 14] }
+];
+
+function iconoPrecioCerca(m, direccion) {
+  const seleccionada = m.id === selectedStationId;
+  const dir = DIRECCIONES_PASTILLA.find(d => d.nombre === direccion) || DIRECCIONES_PASTILLA[0];
   return L.divIcon({
-    className: "marcador-precio con-precio" + (destacada ? " destacada" : ""),
-    html: `<span>${precio}</span>`, iconSize: [64, 28], iconAnchor: [32, 14]
+    className: "marcador-precio con-precio" + (m.esMasBarata ? " destacada" : "") +
+      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : ""),
+    html: `<span>${m.precio}</span>`, iconSize: [64, 28], iconAnchor: dir.anchor
   });
 }
 function iconoPuntoCerca() {
   return L.divIcon({ className: "marcador-punto", html: "<span></span>", iconSize: [30, 30], iconAnchor: [15, 15] });
 }
 
-// Colisión solo pastilla ↔ pastilla (margen ~4 px); los puntos quedan
-// por debajo por zIndexOffset. Orden: mínimo del radio activo, mínimo
-// de 5 km si es otra, y el resto por precio ascendente.
+// Colisión solo pastilla ↔ pastilla (margen ~4 px), probando 4
+// direcciones (arriba/abajo/derecha/izquierda) antes de descartar.
+// Prioridad estricta: seleccionada (forzada), #1, #2, #3 y resto por
+// precio. Los puntos quedan por debajo por zIndexOffset.
 function actualizarPastillasCerca() {
   if (!mapaCerca || !marcadoresCerca.length) return;
-  // Sin vista válida (zoom NaN) no hay proyección: no tocar nada.
   if (!Number.isFinite(mapaCerca.getZoom())) return;
   const colocadas = [];
-  const ancho = 68, alto = 32;
-  marcadoresCerca.forEach(m => {
-    const p = mapaCerca.latLngToContainerPoint(m.marker.getLatLng());
-    const rect = { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y - alto / 2, y2: p.y + alto / 2 };
-    const choca = colocadas.some(r => rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
-    const mostrar = !choca;
-    if (mostrar) colocadas.push(rect);
-    if (m.conPrecio !== mostrar) {
-      m.conPrecio = mostrar;
-      m.marker.setIcon(mostrar ? iconoPrecioCerca(m.precio, m.esMasBarata) : iconoPuntoCerca());
-    }
-    m.marker.setZIndexOffset(m.esMasBarata ? 2000 : (mostrar ? 1000 : 0));
+  const ancho = 68, alto = 32; // pastilla 64×28 + ~4px de margen
+  const tam = mapaCerca.getSize();
+  const orden = [...marcadoresCerca].sort((a, b) => {
+    const selA = a.id === selectedStationId ? 0 : 1;
+    const selB = b.id === selectedStationId ? 0 : 1;
+    if (selA !== selB) return selA - selB;
+    return a.rank - b.rank;
   });
-  // Etiquetas de anillo solo si su punto cae dentro del viewport
+  orden.forEach(m => {
+    const p = mapaCerca.latLngToContainerPoint(m.marker.getLatLng());
+    let elegida = null;
+    for (const dir of DIRECCIONES_PASTILLA) {
+      const cx = p.x + dir.dx, cy = p.y + dir.dy;
+      const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
+      const dentro = rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2;
+      if (!dentro) continue;
+      const choca = colocadas.some(r => r.id !== m.id && rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
+      if (!choca) { elegida = { dir, rect }; break; }
+    }
+    const forzada = m.id === selectedStationId || m.rank === 1;
+    if (!elegida && forzada) {
+      // Forzada aunque choque: primera dirección dentro del mapa, o arriba.
+      for (const dir of DIRECCIONES_PASTILLA) {
+        const cx = p.x + dir.dx, cy = p.y + dir.dy;
+        const rect = { x1: cx - ancho / 2, x2: cx + ancho / 2, y1: cy - alto / 2, y2: cy + alto / 2 };
+        if (rect.x1 >= 2 && rect.y1 >= 2 && rect.x2 <= tam.x - 2 && rect.y2 <= tam.y - 2) { elegida = { dir, rect }; break; }
+      }
+      if (!elegida) {
+        const dir = DIRECCIONES_PASTILLA[0];
+        elegida = { dir, rect: { x1: p.x - ancho / 2, x2: p.x + ancho / 2, y1: p.y + dir.dy - alto / 2, y2: p.y + dir.dy + alto / 2 } };
+      }
+    }
+    const mostrar = !!elegida;
+    if (mostrar) colocadas.push({ ...elegida.rect, id: m.id });
+    const firma = mostrar ? elegida.dir.nombre + "|" + (m.id === selectedStationId) + "|" + m.rank : "punto";
+    if (m.firmaIcono !== firma) {
+      m.firmaIcono = firma;
+      m.conPrecio = mostrar;
+      m.marker.setIcon(mostrar ? iconoPrecioCerca(m, elegida.dir.nombre) : iconoPuntoCerca());
+    }
+    m.marker.setZIndexOffset(m.id === selectedStationId ? 3000 :
+      (m.rank === 1 ? 2000 : (mostrar && m.rank <= 3 ? 1500 : (mostrar ? 1000 : 0))));
+  });
+  if (circuloSeleccionCerca) {
+    const sel = marcadoresCerca.find(m => m.id === selectedStationId);
+    if (sel) {
+      circuloSeleccionCerca.setLatLng(sel.marker.getLatLng());
+      circuloSeleccionCerca.setStyle({ opacity: 1, fillOpacity: 1 });
+    } else {
+      circuloSeleccionCerca.setStyle({ opacity: 0, fillOpacity: 0 });
+    }
+  }
   const bounds = mapaCerca.getBounds();
   etiquetasAnillo.forEach(e => {
     const dentro = bounds.contains(e.marker.getLatLng());
     e.marker.setOpacity(dentro ? 1 : 0);
   });
+}
+
+function aplicarSeleccionTarjetasCerca() {
+  resultados.querySelectorAll("[data-station-id]").forEach(card => {
+    const activa = card.dataset.stationId === selectedStationId;
+    card.classList.toggle("seleccionada", activa);
+    card.setAttribute("aria-pressed", String(activa));
+  });
+}
+
+function seleccionarEstacionCerca(id, origen) {
+  selectedStationId = (selectedStationId === id) ? null : id;
+  aplicarSeleccionTarjetasCerca();
+  actualizarPastillasCerca();
+  if (!selectedStationId) return;
+  const m = marcadoresCerca.find(x => x.id === selectedStationId);
+  if (origen === "tarjeta" && mapaCercaEl) {
+    const rect = mapaCercaEl.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+    if (rect.top < 0 || visible < rect.height / 2) {
+      window.scrollTo({ top: window.scrollY + rect.top - 8, behavior: "smooth" });
+    }
+  }
+  if (m && mapaCerca) {
+    try { mapaCerca.panTo(m.marker.getLatLng(), { animate: true }); } catch (e) {}
+  }
+  if (origen === "mapa") {
+    const card = resultados.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
+    if (card) {
+      const r = card.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }
 }
 
 let intentandoLeaflet = false;
@@ -714,21 +803,22 @@ function pintarMapaCerca(lista) {
   const colPrecio = estadoCerca.colPrecio;
   const precios = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
   const precioMin = precios.length ? Math.min(...precios) : null;
-  const min5 = estadoCerca.anillos[0].mejor;
-  const ordenadas = [...lista].sort((a, b) => {
-    const rango = g => (g[colPrecio] === precioMin ? 0 : (min5 && g === min5 ? 1 : 2));
-    if (rango(a) !== rango(b)) return rango(a) - rango(b);
-    return (Number.isFinite(a[colPrecio]) ? a[colPrecio] : Infinity) - (Number.isFinite(b[colPrecio]) ? b[colPrecio] : Infinity);
-  });
-  marcadoresCerca = ordenadas.map(g => {
+  // La lista ya viene ordenada por precio: el índice es el rango (#1, #2…)
+  marcadoresCerca = lista.map((g, idx) => {
     const precio = Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€" : "—";
     const esMasBarata = g[colPrecio] === precioMin;
+    const id = idEstacion(g);
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaCerca)
+      .on("click", () => seleccionarEstacionCerca(id, "mapa"))
       .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`);
-    return { marker, precio, esMasBarata, conPrecio: false };
+    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
   });
 
+  circuloSeleccionCerca = L.circleMarker([latRef, lonRef], {
+    radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
+    fillOpacity: 0, opacity: 0, interactive: false
+  }).addTo(capaCerca);
   encuadrarMapaCerca();
   actualizarPastillasCerca();
   [50, 300, 800].forEach(ms => setTimeout(() => {
@@ -749,7 +839,7 @@ function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
   const g95 = Number.isFinite(g.precio_g95_num) && g["Precio Gasolina 95 E5"] ? `${escapeHtml(g["Precio Gasolina 95 E5"])}\u00A0€` : "N/A";
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
   return `
-    <article class="gasolinera-card${esMasBarata ? " destacada" : ""}">
+    <article class="gasolinera-card${esMasBarata ? " destacada" : ""}${idEstacion(g) === selectedStationId ? " seleccionada" : ""}" data-station-id="${escapeHtml(idEstacion(g))}" tabindex="0" aria-pressed="${idEstacion(g) === selectedStationId}">
       <div>
         <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
         <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
@@ -774,6 +864,9 @@ function pintarVistaCerca(reencuadrar) {
   try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;
   const lista = lista20.filter(g => dentroDeAnillo(g, radioKm));
+  if (selectedStationId && !lista.some(g => idEstacion(g) === selectedStationId)) {
+    selectedStationId = null;
+  }
   if (!lista.length) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
   } else {
@@ -1071,6 +1164,20 @@ async function cargarDatos() {
     mostrarPantalla("inicio");
   }
 }
+
+resultados.addEventListener("click", e => {
+  if (e.target.closest(".btn-navegar")) { e.stopPropagation(); return; }
+  const card = e.target.closest("[data-station-id]");
+  if (card) seleccionarEstacionCerca(card.dataset.stationId, "tarjeta");
+});
+resultados.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const card = e.target.closest("[data-station-id]");
+  if (card && !e.target.closest(".btn-navegar")) {
+    e.preventDefault();
+    seleccionarEstacionCerca(card.dataset.stationId, "tarjeta");
+  }
+});
 
 btnEu.addEventListener("click", () => {
   lang = "eu";
