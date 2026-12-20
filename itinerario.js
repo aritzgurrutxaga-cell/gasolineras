@@ -5,7 +5,7 @@ const TRAD_RUTA = {
     subtitulo: "Gasolindegi merkeenak bidean.",
     origen: "Jatorria",
     destino: "Helmuga",
-    placeholder: "Bilatu...", placeholder_destino: "Nora zoaz?", quitar_destino: "Kendu helmuga eta itzuli ingurura",
+    placeholder: "Bilatu...", placeholder_destino: "Nora zoaz?", quitar_destino: "Kendu helmuga eta itzuli ingurura", ultimo_trayecto: "Azken ibilbidea",
     btn_ruta: "Bilatu bidean",
     editar: "Aldatu",
     cancelar: "Utzi",
@@ -32,7 +32,7 @@ const TRAD_RUTA = {
     subtitulo: "Las gasolineras más baratas por el camino.",
     origen: "Origen",
     destino: "Destino",
-    placeholder: "Buscar...", placeholder_destino: "¿A dónde vas?", quitar_destino: "Quitar destino y volver a cerca de ti",
+    placeholder: "Buscar...", placeholder_destino: "¿A dónde vas?", quitar_destino: "Quitar destino y volver a cerca de ti", ultimo_trayecto: "Último trayecto",
     btn_ruta: "Buscar por el camino",
     editar: "Editar",
     cancelar: "Cancelar",
@@ -59,6 +59,7 @@ const ICONOS = {
   fuel: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   car: '<path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M4 11h16a1 1 0 0 1 1 1v5h-2.5"/><path d="M3 12v5h2.5"/><path d="M7.5 17h9"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>'
 };
 function iconoSvg(nombre, size) {
@@ -172,6 +173,7 @@ function aplicarIdioma() {
   $("btn-ruta").innerHTML = iconoSvg("route", 18) + "<span>" + escapeHtml(t().btn_ruta) + "</span>";
   $("btn-cancelar-ruta").textContent = t().cancelar;
   if (ultimaRuta) pintarResultadosRuta();
+  if (datos.length) pintarChipsRuta();
 }
 
 function guardarEstado() {
@@ -728,16 +730,8 @@ async function cargarDatosRuta() {
     pintarChipsRuta();
 
     const params = new URLSearchParams(location.search);
-    if (!params.get("origen") || !params.get("destino")) {
-      try {
-        const guardada = JSON.parse(localStorage.getItem("ultima_ruta_gasolineras") || "null");
-        if (guardada && guardada.origen && guardada.destino) {
-          params.set("origen", guardada.origen);
-          params.set("destino", guardada.destino);
-          params.set("combustible", guardada.combustible === "G95" ? "g95" : "diesel");
-        }
-      } catch (e) { /* silenciado */ }
-    }
+    // Sin destino en la URL NO se auto-lanza el último trayecto:
+    // queda como chip clicable arriba del formulario (pintarChipsRuta).
     if (params.get("origen") && params.get("destino")) {
       inputOrigen.value = params.get("origen");
       inputDestino.value = params.get("destino");
@@ -746,7 +740,15 @@ async function cargarDatosRuta() {
       document.querySelectorAll(".fuel-btn").forEach(b =>
         b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
       buscarRuta();
-    } else if (!inputOrigen.value && navigator.geolocation) {
+    } else {
+      if (params.get("origen")) inputOrigen.value = params.get("origen");
+      if (params.get("combustible") === "g95") tipoCombustible = "G95";
+      if (params.get("combustible") === "diesel") tipoCombustible = "Diésel";
+      document.querySelectorAll(".fuel-btn").forEach(b =>
+        b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
+      inputDestino.value = "";
+      setTimeout(() => { try { inputDestino.focus({ preventScroll: true }); } catch (e) { inputDestino.focus(); } }, 80);
+      if (!inputOrigen.value && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(pos => {
         const { latitude, longitude } = pos.coords;
         let mejor = null;
@@ -758,6 +760,7 @@ async function cargarDatosRuta() {
         }
         if (mejor && !inputOrigen.value) inputOrigen.value = mejor["Municipio"] || "";
       }, () => { /* sin ubicación, se deja vacío */ }, { timeout: 8000 });
+      }
     }
   } catch (e) {
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_con)}</div>`;
@@ -833,20 +836,35 @@ function pintarChipsRuta() {
   try {
     guardada = JSON.parse(localStorage.getItem("ultima_ruta_gasolineras") || "null");
   } catch (e) { /* silenciado */ }
-  if (!guardada || !guardada.origen || !guardada.destino) return;
-  contenedor.classList.remove("hidden");
+  const valida = guardada && typeof guardada.origen === "string" && typeof guardada.destino === "string"
+    && guardada.origen.trim() && guardada.destino.trim()
+    && normalizarTexto(guardada.origen) !== normalizarTexto(guardada.destino);
   contenedor.innerHTML = "";
-  [[guardada.origen, guardada.destino], [guardada.destino, guardada.origen]].forEach(([o, d]) => {
+  if (!valida) { contenedor.classList.add("hidden"); return; }
+  contenedor.classList.remove("hidden");
+  // Último trayecto primero, visible pero NO seleccionado ni lanzado;
+  // la inversa va como ruta rápida. Sin duplicados.
+  const vistos = new Set();
+  [[guardada.origen, guardada.destino, true], [guardada.destino, guardada.origen, false]].forEach(([o, d, esUltimo]) => {
+    const clave = normalizarTexto(o) + "→" + normalizarTexto(d);
+    if (vistos.has(clave)) return;
+    vistos.add(clave);
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = "chip-ruta";
-    chip.textContent = o + " → " + d;
+    chip.className = "chip-ruta" + (esUltimo ? " chip-ultimo" : "");
+    if (esUltimo) {
+      chip.title = t().ultimo_trayecto;
+      chip.setAttribute("aria-label", t().ultimo_trayecto + ": " + o + " → " + d);
+      chip.innerHTML = iconoSvg("reloj", 14) + "<span>" + escapeHtml(t().ultimo_trayecto) + " · " + escapeHtml(o) + " → " + escapeHtml(d) + "</span>";
+    } else {
+      chip.textContent = o + " → " + d;
+    }
     chip.addEventListener("click", () => {
       contenedor.querySelectorAll(".chip-ruta").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
       inputOrigen.value = o;
       inputDestino.value = d;
-      buscarRuta();
+      buscarRuta(); // con el combustible activo actual
     });
     contenedor.appendChild(chip);
   });
