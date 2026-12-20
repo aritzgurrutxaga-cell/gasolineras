@@ -1146,3 +1146,20 @@ body {
 .pagina-itinerario .contexto-ruta .resumen-ruta {
   font-size: clamp(0.72rem, 3.4vw, 0.85rem); white-space: nowrap;
 }
+
+/* Tope pastillas 20/12/2026: puntero hacia el punto, secundarias
+   compactas y ahorro ES en 2 líneas limpias. */
+.marcador-precio.con-precio span { position: relative; font-size: 0.68rem; }
+.marcador-precio.destacada span { font-size: 0.8rem; }
+.marcador-precio.con-precio span::after {
+  content: ""; position: absolute; width: 0; height: 0;
+  border: 5px solid transparent;
+}
+.marcador-precio.dir-arriba span::after { left: 50%; top: 100%; margin-left: -5px; border-top-color: #cbd5e1; border-bottom: 0; }
+.marcador-precio.dir-abajo span::after { left: 50%; bottom: 100%; margin-left: -5px; border-bottom-color: #cbd5e1; border-top: 0; }
+.marcador-precio.dir-derecha span::after { right: 100%; top: 50%; margin-top: -5px; border-right-color: #cbd5e1; border-left: 0; }
+.marcador-precio.dir-izquierda span::after { left: 100%; top: 50%; margin-top: -5px; border-left-color: #cbd5e1; border-right: 0; }
+.marcador-precio.top span::after { border-top-color: #1f2937; border-bottom-color: #1f2937; border-left-color: #1f2937; border-right-color: #1f2937; }
+.marcador-precio.destacada span::after { border-top-color: #ef4444; border-bottom-color: #ef4444; border-left-color: #ef4444; border-right-color: #ef4444; }
+.marcador-precio.seleccionada:not(.destacada) span::after { border-top-color: #1f2937; border-bottom-color: #1f2937; border-left-color: #1f2937; border-right-color: #1f2937; }
+.gasolinera-card .ahorro { font-size: 0.8rem; }

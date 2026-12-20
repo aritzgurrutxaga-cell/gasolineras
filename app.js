@@ -556,8 +556,8 @@ function idEstacion(g) {
 const DIRECCIONES_PASTILLA = [
   { nombre: "arriba", dx: 0, dy: -22, anchor: [32, 36] },
   { nombre: "abajo", dx: 0, dy: 22, anchor: [32, -8] },
-  { nombre: "derecha", dx: 70, dy: 0, anchor: [-38, 14] },
-  { nombre: "izquierda", dx: -70, dy: 0, anchor: [102, 14] }
+  { nombre: "derecha", dx: 40, dy: 0, anchor: [-8, 14] },
+  { nombre: "izquierda", dx: -40, dy: 0, anchor: [72, 14] }
 ];
 
 function iconoPrecioCerca(m, direccion) {
@@ -565,7 +565,7 @@ function iconoPrecioCerca(m, direccion) {
   const dir = DIRECCIONES_PASTILLA.find(d => d.nombre === direccion) || DIRECCIONES_PASTILLA[0];
   return L.divIcon({
     className: "marcador-precio con-precio" + (m.esMasBarata ? " destacada" : "") +
-      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : ""),
+      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : "") + " dir-" + direccion,
     html: `<span>${m.precio}</span>`, iconSize: [64, 28], iconAnchor: dir.anchor
   });
 }
@@ -581,6 +581,14 @@ function actualizarPastillasCerca() {
   if (!mapaCerca || !marcadoresCerca.length) return;
   if (!Number.isFinite(mapaCerca.getZoom())) return;
   const colocadas = [];
+  // Cápsulas 5/10/20 km como obstáculos (44×20 + margen 7px) para
+  // que ninguna pastilla las tape ni las corte.
+  const bounds0 = mapaCerca.getBounds();
+  etiquetasAnillo.forEach(e => {
+    if (!bounds0.contains(e.marker.getLatLng())) return;
+    const q = mapaCerca.latLngToContainerPoint(e.marker.getLatLng());
+    colocadas.push({ id: "anillo-" + e.km, x1: q.x - 29, x2: q.x + 29, y1: q.y - 17, y2: q.y + 17 });
+  });
   const ancho = 68, alto = 32; // pastilla 64×28 + ~4px de margen
   const tam = mapaCerca.getSize();
   const orden = [...marcadoresCerca].sort((a, b) => {
@@ -590,6 +598,16 @@ function actualizarPastillasCerca() {
     return a.rank - b.rank;
   });
   orden.forEach(m => {
+    // Tope duro: solo Top 3 del filtro activo (+ 4.ª si es el mínimo
+    // de 5 km en vista 10/20 y no está ya en el Top 3). La
+    // seleccionada siempre se muestra, saltándose el tope. El resto,
+    // solo punto circular pulsable.
+    const elegible = m.rank <= 3 || m.esMin5 || m.id === selectedStationId;
+    if (!elegible) {
+      if (m.firmaIcono !== "punto") { m.firmaIcono = "punto"; m.conPrecio = false; m.marker.setIcon(iconoPuntoCerca()); }
+      m.marker.setZIndexOffset(0);
+      return;
+    }
     const p = mapaCerca.latLngToContainerPoint(m.marker.getLatLng());
     let elegida = null;
     for (const dir of DIRECCIONES_PASTILLA) {
@@ -600,7 +618,7 @@ function actualizarPastillasCerca() {
       const choca = colocadas.some(r => r.id !== m.id && rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
       if (!choca) { elegida = { dir, rect }; break; }
     }
-    const forzada = m.id === selectedStationId || m.rank === 1;
+    const forzada = m.id === selectedStationId || m.rank <= 3 || m.esMin5;
     if (!elegida && forzada) {
       // Forzada aunque choque: primera dirección dentro del mapa, o arriba.
       for (const dir of DIRECCIONES_PASTILLA) {
@@ -804,6 +822,10 @@ function pintarMapaCerca(lista) {
   const precios = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
   const precioMin = precios.length ? Math.min(...precios) : null;
   // La lista ya viene ordenada por precio: el índice es el rango (#1, #2…)
+  const lista5 = (radioKm > 5 && estadoCerca && estadoCerca.lista20)
+    ? estadoCerca.lista20.filter(g => dentroDeAnillo(g, 5)) : [];
+  const min5 = lista5.length ? Math.min(...lista5.map(g => g[colPrecio]).filter(p => Number.isFinite(p))) : null;
+  const idMin5 = min5 == null ? null : idEstacion(lista5.find(g => g[colPrecio] === min5));
   marcadoresCerca = lista.map((g, idx) => {
     const precio = Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€" : "—";
     const esMasBarata = g[colPrecio] === precioMin;
@@ -812,7 +834,7 @@ function pintarMapaCerca(lista) {
       .addTo(capaCerca)
       .on("click", () => seleccionarEstacionCerca(id, "mapa"))
       .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`);
-    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
+    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5 };
   });
 
   circuloSeleccionCerca = L.circleMarker([latRef, lonRef], {
@@ -844,7 +866,7 @@ function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
         <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
         <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span>${textoDistanciaMin(g.carretera)}</p>
         <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
-        ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
+        ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € <span class="nowrap">por repostaje</span> <span class="nowrap">frente a la media</span>`}</p>` : ""}
       </div>
       <div class="col-precio">
         ${esMasBarata ? `<span class="badge-barata">${lang === "eu" ? "Merkeena" : "La más barata"}</span>` : `<span class="badge-hueco"></span>`}
@@ -859,7 +881,7 @@ function pintarVistaCerca(reencuadrar) {
   actualizarBarraResumenCerca();
   pintarFechaDatos();
   if (tituloResultados) {
-    tituloResultados.textContent = t().cerca_de_ti + " ·";
+    tituloResultados.textContent = t().cerca_de_ti;
   }
   try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;

@@ -310,8 +310,8 @@ function idEstacion(g) {
 const DIRECCIONES_PASTILLA = [
   { nombre: "arriba", dx: 0, dy: -22, anchor: [32, 36] },
   { nombre: "abajo", dx: 0, dy: 22, anchor: [32, -8] },
-  { nombre: "derecha", dx: 70, dy: 0, anchor: [-38, 14] },
-  { nombre: "izquierda", dx: -70, dy: 0, anchor: [102, 14] }
+  { nombre: "derecha", dx: 40, dy: 0, anchor: [-8, 14] },
+  { nombre: "izquierda", dx: -40, dy: 0, anchor: [72, 14] }
 ];
 
 function iconoPrecio(m, direccion) {
@@ -319,7 +319,7 @@ function iconoPrecio(m, direccion) {
   const dir = DIRECCIONES_PASTILLA.find(d => d.nombre === direccion) || DIRECCIONES_PASTILLA[0];
   return L.divIcon({
     className: "marcador-precio con-precio" + (m.esMasBarata ? " destacada" : "") +
-      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : ""),
+      (m.rank > 1 && m.rank <= 3 ? " top" : "") + (seleccionada ? " seleccionada" : "") + " dir-" + direccion,
     html: `<span>${m.precio}</span>`,
     iconSize: [64, 28],
     iconAnchor: dir.anchor
@@ -351,6 +351,14 @@ function actualizarPastillasMapa() {
     return a.rank - b.rank;
   });
   orden.forEach(m => {
+    // Tope duro: solo Top 3 del margen activo; la seleccionada siempre
+    // se muestra. El resto, solo punto circular pulsable.
+    const elegible = m.rank <= 3 || m.id === selectedStationId;
+    if (!elegible) {
+      if (m.firmaIcono !== "punto") { m.firmaIcono = "punto"; m.conPrecio = false; m.marker.setIcon(iconoPunto()); }
+      m.marker.setZIndexOffset(0);
+      return;
+    }
     const p = mapa.latLngToContainerPoint(m.marker.getLatLng());
     let elegida = null;
     for (const dir of DIRECCIONES_PASTILLA) {
@@ -361,7 +369,7 @@ function actualizarPastillasMapa() {
       const choca = colocadas.some(r => r.id !== m.id && rect.x1 < r.x2 && rect.x2 > r.x1 && rect.y1 < r.y2 && rect.y2 > r.y1);
       if (!choca) { elegida = { dir, rect }; break; }
     }
-    const forzada = m.id === selectedStationId || m.rank === 1;
+    const forzada = m.id === selectedStationId || m.rank <= 3;
     if (!elegida && forzada) {
       for (const dir of DIRECCIONES_PASTILLA) {
         const cx = p.x + dir.dx, cy = p.y + dir.dy;
@@ -702,7 +710,7 @@ async function pintarResultadosRuta(colapsar, resetMargen) {
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
           <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle">${formatearDetalleRuta(detalle)}</span></p>
           <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
-          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
+          ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € <span class="nowrap">por repostaje</span> <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
         <div class="col-precio">
           ${esMasBarata ? `<span class="badge-barata">${escapeHtml(t().mas_barata)}</span>` : `<span class="badge-hueco"></span>`}
