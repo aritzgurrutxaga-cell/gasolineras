@@ -1,5 +1,8 @@
-// Mini franja de espectro «Zona: En su precio habitual» sobre la
-// 1.ª tarjeta de Cerca de mí, con panel desplegable anclado.
+// Mini franja visual sobre la 1.ª tarjeta de Cerca de mí:
+// pastilla de tendencia 7 días + pastilla de nivel con % real frente
+// a la media histórica + sparkline 7 días, barra de espectro
+// barato–caro con marcador de hoy y estela de movimiento, y panel
+// desplegable anclado con los datos reales.
 //
 // Histórico persistente en el repo (historico_precios.json, generado
 // por generar_recomendacion.py en el workflow de precios): snapshot
@@ -10,10 +13,12 @@
 // Media de hoy frente a media de las medias diarias anteriores
 // (ventana hasta 30 días), mismo combustible y ámbito agregado
 // (Euskadi si la zona está en Bizkaia/Gipuzkoa/Araba; si no, España).
-// Con menos de 7 días anteriores comparables la franja se muestra
-// centrada en «En su precio habitual» / «Ohiko prezioan» (marcador
-// al 50 %) y el panel solo enseña datos reales de hoy, sin inventar
-// media ni rango históricos.
+// Tendencia: media de hoy frente al snapshot de hace 7 días (o el
+// día real más cercano entre 5 y 8 días atrás), mismo ámbito y
+// combustible. Con menos de 7 días anteriores comparables solo se
+// muestra la pastilla neutra «Habitual» / «Ohikoa» sin %, marcador
+// centrado y sin sparkline ni estela: nada inventado. Al alcanzar
+// 7 días previos todo se activa solo.
 (function () {
   var contenedor = document.getElementById("recomendacion");
   if (!contenedor) return;
@@ -22,52 +27,68 @@
   var zona = { ambito: "espana", combustible: "diesel", radio: 20, fechaDatos: null };
   var claveZona = "";
 
-  var ESTADOS = {
-    muy_bajo: { es: "Más barato de lo habitual", eu: "Ohi baino merkeago", icono: "baja" },
-    algo_bajo: { es: "Algo más barato de lo habitual", eu: "Ohi baino apur bat merkeago", icono: "baja" },
-    habitual: { es: "En su precio habitual", eu: "Ohiko prezioan", icono: "plano" },
-    algo_alto: { es: "Algo más caro de lo habitual", eu: "Ohi baino apur bat garestiago", icono: "sube" },
-    muy_alto: { es: "Más caro de lo habitual", eu: "Ohi baino garestiago", icono: "sube" }
-  };
-
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
-      prefijo: "Zona:", barato: "Barato", caro: "Caro",
+      barato: "barato", caro: "caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
       mediaHoy: "Media hoy",
       mediaUltimos: function (n) { return "Media últimos " + n + " días"; },
+      tendencia7: "Tendencia 7 días",
       rangoDias: function (n) { return "Rango " + n + " días"; },
       rangoHoy: "Rango hoy en la zona",
       ambitoPie: "Ámbito", actualizado: "Actualizado",
-      dia: "día", dias: "días",
+      dia: "día", dias: "días", sieteDias: "7 días",
+      nivel: { barato: "Barato", habitual: "Habitual", caro: "Caro" },
+      tendencia: { baja: "Bajando", estable: "Estable", sube: "Subiendo" },
+      pctNivel: function (nivel, pct) {
+        var x = Math.abs(pct).toFixed(1).replace(".", ",");
+        if (nivel === "barato") return "(−" + x + " %)";
+        if (nivel === "caro") return "(+" + x + " %)";
+        return "(±" + x + " %)";
+      },
       resumenInsuficiente: "Referencia actual de tu zona con los datos disponibles.",
-      resumen: function (pct, n) {
+      resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
-        if (Math.abs(pct) < 0.05) return "La media hoy en tu zona está en línea con su media de los últimos " + n + " días.";
-        return "La media hoy en tu zona está un " + x + (pct < 0 ? " por debajo" : " por encima") +
-          " de su media de los últimos " + n + " días.";
-      }
+        var base;
+        if (Math.abs(pct) < 0.05) base = "La media hoy en tu zona está en línea con su media de los últimos " + n + " días";
+        else base = "La media hoy en tu zona está un " + x + (pct < 0 ? " por debajo" : " por encima") +
+          " de su media de los últimos " + n + " días";
+        return base + (tendTxt ? ", y en los últimos 7 días va " + tendTxt + "." : ".");
+      },
+      tendResumen: { baja: "bajando", estable: "estable", sube: "subiendo" }
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
-      prefijo: "Eremua:", barato: "Merke", caro: "Garesti",
+      barato: "merke", caro: "garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
       mediaHoy: "Gaurko batez bestekoa",
       mediaUltimos: function (n) { return "Azken " + n + " egunetako batez bestekoa"; },
+      tendencia7: "7 eguneko joera",
       rangoDias: function (n) { return n + " egunetako tartea"; },
       rangoHoy: "Gaurko tartea eremuan",
       ambitoPie: "Eremua", actualizado: "Eguneratua",
-      dia: "egun", dias: "egun",
+      dia: "egun", dias: "egun", sieteDias: "7 egun",
+      nivel: { barato: "Merke", habitual: "Ohikoa", caro: "Garesti" },
+      tendencia: { baja: "Jaisten", estable: "Egonkor", sube: "Igotzen" },
+      pctNivel: function (nivel, pct) {
+        var x = Math.abs(pct).toFixed(1).replace(".", ",");
+        if (nivel === "barato") return "(−% " + x + ")";
+        if (nivel === "caro") return "(+% " + x + ")";
+        return "(±% " + x + ")";
+      },
       resumenInsuficiente: "Uneko erreferentzia zure eremuan eskuragarri dauden datuekin.",
-      resumen: function (pct, n) {
+      resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
-        if (Math.abs(pct) < 0.05) return "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekoaren parean dago.";
-        return "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekotik " + x +
-          (pct < 0 ? " beherago" : " gorago") + " dago.";
-      }
+        var base;
+        if (Math.abs(pct) < 0.05) base = "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekoaren parean dago";
+        else base = "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekotik " + x +
+          (pct < 0 ? " beherago" : " gorago") + " dago";
+        return base + (tendTxt ? ", eta azken 7 egunetan " + tendTxt + "." : ".");
+      },
+      tendResumen: { baja: "jaisten ari da", estable: "egonkor dago", sube: "igotzen ari da" }
     }
   };
 
@@ -92,6 +113,10 @@
     var n = num(v);
     return n == null ? null : n.toFixed(3).replace(".", ",") + " €";
   }
+  function conSigno(v, dec) {
+    var s = v > 0 ? "+" : v < 0 ? "−" : "";
+    return s + Math.abs(v).toFixed(dec).replace(".", ",");
+  }
   function fechaDM(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
     return m ? m[3] + "/" + m[2] : null;
@@ -109,14 +134,15 @@
     }
     return fechaDM(fechaSnapshot);
   }
-  function iconoSvg(nombre) {
+  function iconoSvg(nombre, px) {
     var paths = {
       baja: '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
       sube: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
-      plano: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
+      estable: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+      etiqueta: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>'
     };
-    return '<svg class="icono-svg recomendacion-icono" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      (paths[nombre] || paths.plano) + "</svg>";
+    return '<svg class="icono-svg franja-icono" viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (paths[nombre] || paths.estable) + "</svg>";
   }
   function campos() {
     return zona.combustible === "g95"
@@ -135,17 +161,23 @@
     });
     return Object.keys(porFecha).sort().map(function (f) { return porFecha[f]; });
   }
+  function posDe(pct) {
+    return Math.min(1, Math.max(0, (pct + 5) / 10)) * 100;
+  }
   function calcular() {
     var s = serie();
     if (!s.length) return null;
     var hoy = s[s.length - 1];
-    var limite = new Date(hoy.fecha + "T00:00:00Z").getTime() - 30 * 86400000;
+    var hoyMs = new Date(hoy.fecha + "T00:00:00Z").getTime();
+    var limite = hoyMs - 30 * 86400000;
     var previos = s.slice(0, -1).filter(function (d) {
       return new Date(d.fecha + "T00:00:00Z").getTime() >= limite;
     }).slice(-30);
     var r = { hoy: hoy, previos: previos, totalDias: s.length, suficiente: previos.length >= 7,
-      estado: "habitual", mediaHistorica: null, delta: null, deltaPct: null,
-      rangoMin: null, rangoMax: null, pos: 50 };
+      nivel: "habitual", mediaHistorica: null, delta: null, deltaPct: null,
+      rangoMin: null, rangoMax: null, pos: 50,
+      hace7: null, delta7: null, delta7Pct: null, tendencia: null, pos7: null,
+      spark: [] };
     if (!r.suficiente) return r;
     var medias = previos.map(function (d) { return d.media; });
     r.mediaHistorica = medias.reduce(function (a, b) { return a + b; }, 0) / medias.length;
@@ -153,25 +185,63 @@
     r.deltaPct = (r.delta / r.mediaHistorica) * 100;
     r.rangoMin = Math.min.apply(null, medias);
     r.rangoMax = Math.max.apply(null, medias);
-    var p = r.deltaPct;
-    r.estado = p <= -4 ? "muy_bajo" : p <= -1.5 ? "algo_bajo"
-      : p < 1.5 ? "habitual" : p < 4 ? "algo_alto" : "muy_alto";
-    r.pos = Math.min(1, Math.max(0, (p + 5) / 10)) * 100;
+    r.nivel = r.deltaPct <= -1.5 ? "barato" : r.deltaPct >= 1.5 ? "caro" : "habitual";
+    r.pos = posDe(r.deltaPct);
+    // Snapshot de hace 7 días: el día real más cercano entre 5 y 8 atrás.
+    var mejor = null;
+    s.slice(0, -1).forEach(function (d) {
+      var dias = Math.round((hoyMs - new Date(d.fecha + "T00:00:00Z").getTime()) / 86400000);
+      if (dias >= 5 && dias <= 8 && (!mejor || Math.abs(dias - 7) < Math.abs(mejor.dias - 7))) {
+        mejor = { datos: d, dias: dias };
+      }
+    });
+    if (mejor) {
+      r.hace7 = mejor.datos;
+      r.delta7 = hoy.media - mejor.datos.media;
+      r.delta7Pct = (r.delta7 / mejor.datos.media) * 100;
+      r.tendencia = r.delta7Pct <= -0.5 ? "baja" : r.delta7Pct >= 0.5 ? "sube" : "estable";
+      r.pos7 = posDe(((mejor.datos.media - r.mediaHistorica) / r.mediaHistorica) * 100);
+      r.spark = s.filter(function (d) {
+        return new Date(d.fecha + "T00:00:00Z").getTime() >= hoyMs - 7 * 86400000;
+      }).slice(-8);
+      if (r.spark.length < 2) r.spark = [];
+    }
     return r;
   }
-  function fila(clave, valor) {
+  function sparklineSvg(r) {
+    if (!r.spark.length) return "";
+    var vals = r.spark.map(function (d) { return d.media; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    var rango = max - min || 0.001;
+    var W = 44, H = 16, pad = 2;
+    var pts = vals.map(function (v, i) {
+      var x = pad + (W - pad * 2) * (vals.length === 1 ? 0.5 : i / (vals.length - 1));
+      var y = pad + (H - pad * 2) * (1 - (v - min) / rango);
+      return [x, y];
+    });
+    var linea = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    var area = "M" + pts[0][0].toFixed(1) + "," + H + " L" +
+      pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" L") +
+      " L" + pts[pts.length - 1][0].toFixed(1) + "," + H + " Z";
+    var color = r.tendencia === "baja" ? "#2f8f63" : r.tendencia === "sube" ? "#c27d2c" : "#64748b";
+    return '<svg class="franja-spark" viewBox="0 0 44 16" width="44" height="16" aria-hidden="true">' +
+      '<path d="' + area + '" fill="' + color + '" fill-opacity="0.10" stroke="none"/>' +
+      '<polyline points="' + linea + '" fill="none" stroke="' + color +
+      '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function fila(clave, valor, clase) {
     if (!valor) return "";
-    return '<div class="recomendacion-fila"><dt>' + esc(clave) + "</dt><dd>" + esc(valor) + "</dd></div>";
+    return '<div class="recomendacion-fila' + (clase ? " " + clase : "") + '"><dt>' + esc(clave) + "</dt><dd>" + esc(valor) + "</dd></div>";
   }
   function pintar() {
     var r = calcular();
     if (!r) { contenedor.innerHTML = ""; return; }
     var lang = idioma();
     var t = TEXTOS[lang];
-    var estado = ESTADOS[r.estado];
-    var titulo = estado[lang];
     var ambitoNombre = zona.ambito === "euskadi" ? t.euskadi : t.espana;
     var combustibleNombre = zona.combustible === "g95" ? t.g95 : t.diesel;
+    var nivelTxt = t.nivel[r.nivel] +
+      (r.suficiente ? " " + t.pctNivel(r.nivel, r.deltaPct) : "");
     var panel = "";
     if (abierto) {
       var resumen, filas, pie;
@@ -187,36 +257,68 @@
           (act ? " · " + t.actualizado + " " + act : "");
       } else {
         var n = r.previos.length;
-        var signo = r.delta > 0 ? "+" : r.delta < 0 ? "−" : "";
-        resumen = t.resumen(r.deltaPct, n);
+        resumen = t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
         filas =
           fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
-          fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + signo +
-            Math.abs(r.delta).toFixed(3).replace(".", ",") + " €)") +
-          fila(t.rangoDias(n), precioSinL(r.rangoMin) + " – " + precio(r.rangoMax));
+          fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + conSigno(r.delta, 3) +
+            " € · " + conSigno(r.deltaPct, 1) + " %)");
+        if (r.tendencia) {
+          filas += fila(t.tendencia7,
+            t.tendencia[r.tendencia] + " (" + conSigno(r.delta7, 3) + " € · " +
+            conSigno(r.delta7Pct, 1) + " %)",
+            "recomendacion-fila-tend-" + r.tendencia);
+        }
+        filas += fila(t.rangoDias(n), precioSinL(r.rangoMin) + " – " + precio(r.rangoMax));
         pie = t.ambitoPie + ": " + ambitoNombre + (act ? " · " + t.actualizado + " " + act : "");
       }
       panel =
-        '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(titulo) + '">' +
-        '<div class="recomendacion-panel-cabecera"><strong>' + esc(titulo) + "</strong>" +
+        '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(nivelTxt) + '">' +
+        '<div class="recomendacion-panel-cabecera"><strong>' + esc(nivelTxt) + "</strong>" +
         '<button type="button" class="recomendacion-cerrar" aria-label="' + esc(t.cerrar) + '">×</button></div>' +
         '<p class="recomendacion-explicacion">' + esc(resumen) + "</p>" +
         '<dl class="recomendacion-datos">' + filas + "</dl>" +
         '<p class="recomendacion-nota">' + esc(pie) + "</p>" +
         "</section>";
     }
-    contenedor.className = "recomendacion recomendacion-" + r.estado + (contenedor.classList.contains("hidden") ? " hidden" : "");
+    // Fila superior: tendencia (solo con histórico suficiente) +
+    // nivel con % real + sparkline 7 días + chevron.
+    var pastillas = "";
+    if (r.suficiente && r.tendencia) {
+      pastillas += '<span class="franja-pastilla franja-tend-' + r.tendencia + '">' +
+        iconoSvg(r.tendencia, 12) + esc(t.tendencia[r.tendencia]) + "</span>";
+    }
+    pastillas += '<span class="franja-pastilla franja-nivel-' + r.nivel + '">' +
+      iconoSvg("etiqueta", 11) + esc(nivelTxt) + "</span>";
+    var derecha = "";
+    if (r.suficiente && r.spark.length) {
+      derecha = '<span class="franja-spark-wrap"><span class="franja-spark-label">' +
+        esc(t.sieteDias) + "</span>" + sparklineSvg(r) + "</span>";
+    }
+    // Estela de movimiento de pos7 a posHoy, solo si se mueve de verdad.
+    var estela = "";
+    if (r.suficiente && r.pos7 != null && Math.abs(r.delta7Pct) >= 0.5 &&
+        Math.abs(r.pos - r.pos7) >= 3) {
+      var izq = Math.min(r.pos, r.pos7), ancho = Math.abs(r.pos - r.pos7);
+      var dir = r.pos < r.pos7 ? "baja" : "sube";
+      estela =
+        '<span class="franja-estela franja-estela-' + dir + '" style="left:' +
+        izq.toFixed(1) + "%;width:" + ancho.toFixed(1) + '%"></span>' +
+        '<span class="franja-origen franja-origen-' + dir + '" style="left:' +
+        r.pos7.toFixed(1) + '%"></span>' +
+        '<span class="franja-punta franja-punta-' + dir + '" style="left:' +
+        r.pos.toFixed(1) + '%"></span>';
+    }
+    contenedor.className = "recomendacion recomendacion-nivel-" + r.nivel +
+      (contenedor.classList.contains("hidden") ? " hidden" : "");
     contenedor.innerHTML =
       '<button type="button" class="recomendacion-btn franja-espectro' + (abierto ? " abierta" : "") +
       '" aria-expanded="' + abierto + '" aria-controls="recomendacion-panel">' +
-      '<span class="franja-fila">' + iconoSvg(estado.icono) +
-      '<span class="franja-prefijo">' + esc(t.prefijo) + "</span>" +
-      '<span class="franja-estado">' + esc(titulo) + "</span>" +
+      '<span class="franja-fila franja-fila-superior">' + pastillas + derecha +
       '<svg class="recomendacion-chevron' + (abierto ? " abierto" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
       "</span>" +
       '<span class="franja-fila franja-espectro-fila">' +
       '<span class="franja-extremo franja-barato">' + esc(t.barato) + "</span>" +
-      '<span class="franja-barra"><span class="franja-centro"></span>' +
+      '<span class="franja-barra"><span class="franja-centro"></span>' + estela +
       '<span class="franja-marcador" style="left:' + r.pos.toFixed(1) + '%"></span></span>' +
       '<span class="franja-extremo franja-caro">' + esc(t.caro) + "</span>" +
       "</span></button>" + panel;

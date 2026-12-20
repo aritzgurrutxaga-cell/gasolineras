@@ -1403,3 +1403,78 @@ body {
 .pagina-cerca .cabecera-resultados .fecha-datos {
   font-size: 11px; letter-spacing: 0.04em; color: #64748b;
 }
+
+/* Mini franja visual final 20/12/2026: pastillas tendencia/nivel,
+   sparkline 7 días y estela. Sin prefijos Zona:/Eremua: ni frases
+   largas; con <7 días previos solo «Habitual»/«Ohikoa» centrado. */
+.franja-espectro {
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 7px 10px; min-height: 0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.franja-espectro.abierta { border-color: #94a3b8; }
+.franja-fila-superior { justify-content: space-between; gap: 6px; }
+.franja-pastilla {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding: 2px 7px; border-radius: 999px; border: none;
+  font-size: 11px; font-weight: 500; line-height: 1.25; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.franja-tend-baja, .franja-nivel-barato { background: #ecfdf5; color: #1d7a4c; }
+.franja-tend-estable, .franja-nivel-habitual { background: #f1f5f9; color: #475569; }
+.franja-tend-sube, .franja-nivel-caro { background: #fffbeb; color: #b45309; }
+.franja-spark-wrap {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-left: auto; flex: 0 1 auto; min-width: 0;
+}
+.franja-spark-label { font-size: 10px; color: #64748b; white-space: nowrap; }
+.franja-spark { display: block; flex: 0 1 auto; min-width: 0; }
+.franja-espectro .recomendacion-chevron { margin-left: 0; flex: 0 0 auto; color: #64748b; }
+.franja-espectro-fila { margin-top: 6px; gap: 8px; }
+.franja-extremo { font-size: 10px; font-weight: 500; }
+.franja-barato { color: #4f8a6b; }
+.franja-caro { color: #c27d2c; }
+.franja-barra {
+  height: 5px; margin: 0 6px;
+  background: linear-gradient(90deg, #4ea882 0%, #e2e8f0 50%, #e09132 100%);
+}
+.franja-centro { width: 1px; height: 9px; top: -2px; background: #94a3b8; }
+.franja-marcador {
+  width: 10px; height: 10px; border: 2px solid #475569;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18); z-index: 3;
+}
+.recomendacion-nivel-barato .franja-marcador { border-color: #1d7a4c; }
+.recomendacion-nivel-habitual .franja-marcador { border-color: #475569; }
+.recomendacion-nivel-caro .franja-marcador { border-color: #b45309; }
+.franja-estela {
+  position: absolute; top: 50%; height: 1.5px; z-index: 1;
+  transform: translateY(-50%); border-radius: 999px;
+}
+.franja-estela-baja { background: #2f8f63; }
+.franja-estela-sube { background: #c27d2c; }
+.franja-origen {
+  position: absolute; top: 50%; width: 4px; height: 4px; z-index: 2;
+  border-radius: 50%; transform: translate(-50%, -50%);
+}
+.franja-origen-baja { background: rgba(47, 143, 99, 0.45); }
+.franja-origen-sube { background: rgba(194, 125, 44, 0.45); }
+.franja-punta {
+  position: absolute; top: 50%; z-index: 2; width: 0; height: 0;
+  border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+  transform: translate(-50%, -50%);
+}
+.franja-punta-baja { border-right: 4px solid #2f8f63; margin-left: -6px; }
+.franja-punta-sube { border-left: 4px solid #c27d2c; margin-left: 6px; }
+.pagina-cerca #recomendacion .recomendacion-panel { border-radius: 12px; }
+.recomendacion-fila { border-top-color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.recomendacion-fila-tend-baja { background: rgba(236, 253, 245, 0.6); }
+.recomendacion-fila-tend-estable { background: rgba(241, 245, 249, 0.6); }
+.recomendacion-fila-tend-sube { background: rgba(255, 251, 235, 0.6); }
+.recomendacion-nota { font-size: 10px; color: #64748b; }
+@media (max-width: 370px) {
+  .franja-spark { width: 36px; }
+  .franja-nivel-barato .franja-icono,
+  .franja-nivel-habitual .franja-icono,
+  .franja-nivel-caro .franja-icono { display: none; }
+  .franja-fila-superior { gap: 4px; }
+}
