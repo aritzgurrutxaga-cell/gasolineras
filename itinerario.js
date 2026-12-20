@@ -16,7 +16,7 @@ const TRAD_RUTA = {
     sin_resultados: "Ez da gasolindegirik aurkitu ibilbidetik hurbil.",
     error_ruta: "Ezin izan da ibilbidea kalkulatu. Saiatu berriro.",
     error_con: "Konexio errorea.",
-    resumen: "{km} km · {h} · {n} gasolindegi",
+    resumen: "{km} km · {h} · {n} gasolindegi", hasta_min: "+{min} min arte", mismo_min: "Min. bera", sin_estaciones: "Estaziorik ez", sin_en_margen: "Ez dago gasolindegirik desbideratze-muga horretan.",
     desde_salida: "Irteeratik {km} km-ra · {d} km-ko desbideratzea",
     desde_salida_min: "Irteeratik {km} km-ra · +{min} min-ko desbideratzea",
     desde_salida_sin: "Irteeratik {km} km-ra · desbideratzerik gabe",
@@ -43,7 +43,7 @@ const TRAD_RUTA = {
     sin_resultados: "No se han encontrado gasolineras cerca de la ruta.",
     error_ruta: "No se ha podido calcular la ruta. Inténtalo de nuevo.",
     error_con: "Error de conexión.",
-    resumen: "{km} km · {h} · {n} gasolineras",
+    resumen: "{km} km · {h} · {n} gasolineras", hasta_min: "Hasta +{min} min", mismo_min: "Mismo mín.", sin_estaciones: "Sin estaciones", sin_en_margen: "No hay gasolineras dentro de ese margen de desvío.",
     desde_salida: "A {km} km de la salida · desvío de {d} km",
     desde_salida_min: "A {km} km de la salida · desvío de +{min} min",
     desde_salida_sin: "A {km} km de la salida · sin desvío",
@@ -80,6 +80,9 @@ let tokenDesvio = 0;
 let fechaDescargaDatos = null;
 let hayResultadosRuta = false;
 let formularioRutaAbierto = true;
+let margenDesvioMin = null; // escalón activo +2/+5/+10
+let estadoRuta = null;
+let tokenRenderRuta = 0;
 
 try {
   const savedLang = localStorage.getItem("lang_gasolineras");
@@ -520,24 +523,128 @@ function mostrarFormularioRuta(abierto) {
   if (partidaRuta) partidaRuta.classList.toggle("hidden", abierto || !hayResultadosRuta);
   $("barra-resumen").setAttribute("aria-expanded", String(abierto));
   $("btn-cancelar-ruta").classList.toggle("hidden", !(abierto && hayResultadosRuta));
+  const esc = $("escalones-ruta");
+  if (esc) esc.classList.toggle("hidden", abierto || !hayResultadosRuta);
   if (mapa) {
     setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 60);
   }
 }
 
-function pintarResultadosRuta(colapsar) {
+
+function fechaTextoRuta() {
+  if (!fechaDescargaDatos) return "";
+  const f = new Date(fechaDescargaDatos);
+  if (Number.isNaN(f.getTime())) return "";
+  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
+  return (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+}
+
+// Minutos extra TOTALES de desvío por gasolinera:
+// (origen→gasolinera + gasolinera→destino) − ruta directa (OSRM table).
+// Se calcula para todo el corredor (5 km en recta junto a la ruta) en
+// tandas, con caché por ruta. Devuelve Map id -> entero redondeado, el
+// MISMO entero que se pinta (+X min) y que filtra los escalones.
+async function obtenerDesviosMin(lista) {
+  const resultado = new Map();
+  if (!ultimaRuta || !ultimaRuta.origenCoord || !ultimaRuta.destinoCoord) return resultado;
+  const claveBase = (ultimaRuta.origenNombre || "") + "|" + (ultimaRuta.destinoNombre || "") + "|";
+  const pendientes = [];
+  lista.forEach(g => {
+    const clave = claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5);
+    if (cacheDesvioSeg.has(clave)) resultado.set(idEstacion(g), Math.round(cacheDesvioSeg.get(clave) / 60));
+    else pendientes.push({ g, clave });
+  });
+  const o = ultimaRuta.origenCoord, d = ultimaRuta.destinoCoord;
+  const tandas = [];
+  for (let i = 0; i < pendientes.length; i += 60) tandas.push(pendientes.slice(i, i + 60));
+  await Promise.all(tandas.map(async tanda => {
+    try {
+      const coordsEst = tanda.map(p => p.g.lon_num + "," + p.g.lat_num).join(";");
+      const idxs = tanda.map((_, i) => i + 1).join(";");
+      const base = "https://router.project-osrm.org/table/v1/driving/";
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const [ida, vuelta] = await Promise.all([
+        fetch(base + o.lon + "," + o.lat + ";" + coordsEst + "?sources=0&destinations=" + idxs + "&annotations=duration", { signal: ctrl.signal }).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); }),
+        fetch(base + d.lon + "," + d.lat + ";" + coordsEst + "?sources=" + idxs + "&destinations=0&annotations=duration", { signal: ctrl.signal }).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); })
+      ]);
+      clearTimeout(timer);
+      tanda.forEach((p, i) => {
+        const tIda = ida.durations && ida.durations[0] ? ida.durations[0][i] : null;
+        const tVuelta = vuelta.durations && vuelta.durations[i] ? vuelta.durations[i][0] : null;
+        if (tIda == null || tVuelta == null) return;
+        const extraSeg = Math.max(0, tIda + tVuelta - ultimaRuta.duracionSeg);
+        cacheDesvioSeg.set(p.clave, extraSeg);
+        resultado.set(idEstacion(p.g), Math.round(extraSeg / 60));
+      });
+    } catch (e) { /* tanda caída: esas quedan sin minuto y fuera de escalones */ }
+  }));
+  return resultado;
+}
+
+function pintarEscalonesRuta() {
+  const cont = $("escalones-ruta");
+  if (!cont || !estadoRuta) return;
+  cont.innerHTML = estadoRuta.escalones.map(e => {
+    const activa = e.min === margenDesvioMin;
+    const atenuada = !e.ganadora || !e.mejora;
+    let cuerpo;
+    if (!e.ganadora) {
+      cuerpo = `<span class="anillo-nota">${escapeHtml(t().sin_estaciones)}</span>`;
+    } else if (!e.mejora) {
+      cuerpo = `<span class="anillo-nota">${escapeHtml(t().mismo_min)}</span><span class="anillo-precio anillo-precio-gris">${e.precio.toFixed(3).replace(".", ",")}\u00A0€</span>`;
+    } else {
+      cuerpo = `<span class="anillo-precio">${e.precio.toFixed(3).replace(".", ",")}\u00A0€</span><span class="anillo-detalle">km ${Math.round(e.ganadora.kmEnRuta)} · +${e.desvioMin} min</span>`;
+    }
+    const titulo = t().hasta_min.replace("{min}", e.min);
+    return `<button type="button" class="anillo-card${activa ? " activa" : ""}${atenuada ? " atenuada" : ""}" data-escalon="${e.min}" aria-pressed="${activa}"><span class="anillo-titulo">${escapeHtml(titulo)}</span>${cuerpo}</button>`;
+  }).join("");
+  cont.classList.toggle("hidden", formularioRutaAbierto || !hayResultadosRuta);
+  cont.querySelectorAll("[data-escalon]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      margenDesvioMin = Number(btn.dataset.escalon);
+      pintarResultadosRuta();
+    });
+  });
+}
+
+async function pintarResultadosRuta(colapsar, resetMargen) {
   guardarEstado();
+  const token = ++tokenRenderRuta;
   const lista = gasolinerasEnRuta();
+  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
+  const desvios = await obtenerDesviosMin(lista);
+  if (token !== tokenRenderRuta) return;
+  const conMin = lista.map(g => ({ ...g, desvioMin: desvios.has(idEstacion(g)) ? desvios.get(idEstacion(g)) : null }));
+  const escalones = [2, 5, 10].map(min => {
+    const ganadora = conMin.find(g => g.desvioMin !== null && g.desvioMin <= min && Number.isFinite(g[colPrecio])) || null;
+    return { min, ganadora, precio: ganadora ? ganadora[colPrecio] : null, desvioMin: ganadora ? ganadora.desvioMin : null, mejora: true };
+  });
+  escalones.forEach((e, i) => {
+    if (i === 0) { e.mejora = !!e.ganadora; return; }
+    const prev = [...escalones.slice(0, i)].reverse().find(x => x.ganadora);
+    e.mejora = !!e.ganadora && (!prev || e.precio < prev.precio);
+  });
+  if (resetMargen || margenDesvioMin === null) {
+    const primero = escalones.find(e => e.ganadora);
+    margenDesvioMin = primero ? primero.min : 10;
+  }
+  estadoRuta = { lista: conMin, colPrecio, escalones };
+  const filtrada = conMin.filter(g => g.desvioMin !== null && g.desvioMin <= margenDesvioMin);
 
   resumenRuta.textContent = t().resumen
     .replace("{km}", Math.round(ultimaRuta.distanciaKm))
     .replace("{h}", formatoDuracion(ultimaRuta.duracionSeg))
-    .replace("{n}", lista.length);
+    .replace("{n}", filtrada.length) + (fechaTextoRuta() ? " · " + fechaTextoRuta() : "");
+  const fechaEl = $("fecha-datos-ruta");
+  if (fechaEl) fechaEl.textContent = "";
   $("contexto-ruta").classList.remove("hidden");
   hayResultadosRuta = true;
   actualizarBarraResumen();
   if (colapsar) mostrarFormularioRuta(false);
   else mostrarFormularioRuta(formularioRutaAbierto);
+  pintarEscalonesRuta();
   const params = new URLSearchParams({
     origen: ultimaRuta.origenNombre || "",
     destino: ultimaRuta.destinoNombre || "",
@@ -551,28 +658,27 @@ function pintarResultadosRuta(colapsar) {
     }));
   } catch (e) { /* silenciado */ }
 
-  const colPrecio = tipoCombustible === "Diésel" ? "precio_diesel_num" : "precio_g95_num";
-  const precioMin = lista.length
-    ? Math.min(...lista.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity))
+  const precioMin = filtrada.length
+    ? Math.min(...filtrada.map(g => Number.isFinite(g[colPrecio]) ? g[colPrecio] : Infinity))
     : Infinity;
-  // Ahorro frente a la media de la ruta, no frente a la más cara:
-  // contra el máximo la cifra salía inflada.
+  // Ahorro frente a la media de toda la ruta (corredor completo), no
+  // del escalón, para que no baile al cambiar de margen.
   const preciosRuta = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
   const precioMedio = preciosRuta.length
     ? preciosRuta.reduce((s, p) => s + p, 0) / preciosRuta.length
     : -Infinity;
 
-  if (selectedStationId && !lista.slice(0, 50).some(g => idEstacion(g) === selectedStationId)) {
+  if (selectedStationId && !filtrada.some(g => idEstacion(g) === selectedStationId)) {
     selectedStationId = null;
   }
-  pintarMapa(lista, precioMin, colPrecio);
+  pintarMapa(filtrada, precioMin, colPrecio);
 
-  if (!lista.length) {
-    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
+  if (!filtrada.length) {
+    resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_en_margen)}</div>`;
     return;
   }
 
-  const listaVisible = lista.slice(0, 50);
+  const listaVisible = filtrada.slice(0, 50);
   resultadosRuta.innerHTML = listaVisible.map((g, idx) => {
     const diesel = Number.isFinite(g.precio_diesel_num) && g["Precio Gasoleo A"]
       ? `${escapeHtml(g["Precio Gasoleo A"])}\u00A0€` : "N/A";
@@ -582,20 +688,19 @@ function pintarResultadosRuta(colapsar) {
     const ahorro = Number.isFinite(g[colPrecio]) && precioMedio > g[colPrecio]
       ? ((precioMedio - g[colPrecio]) * 60).toFixed(2).replace(".", ",")
       : null;
-    const detalle = t().desde_salida
+    const plantilla = g.desvioMin === 0 ? t().desde_salida_sin : t().desde_salida_min;
+    const detalle = plantilla
       .replace("{km}", Math.round(g.kmEnRuta))
-      .replace("{d}", g.desvio.toFixed(1).replace(".", ","));
+      .replace("{min}", g.desvioMin);
     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}`;
-
     const precioGrande = Number.isFinite(g[colPrecio])
       ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L"
       : "N/A";
-
     return `
       <article class="gasolinera-card${esMasBarata ? " destacada" : ""}${idEstacion(g) === selectedStationId ? " seleccionada" : ""}" data-station-id="${escapeHtml(idEstacion(g))}" tabindex="0" aria-pressed="${idEstacion(g) === selectedStationId}">
         <div>
           <h3><span class="nombre-gas">${escapeHtml(g["Rótulo"] || "")}</span></h3>
-          <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle" data-desvio-idx="${idx}">${formatearDetalleRuta(detalle)}</span></p>
+          <p class="municipio meta-linea"><span>${escapeHtml(g["Municipio"] || "")}</span><span class="meta-detalle">${formatearDetalleRuta(detalle)}</span></p>
           <p class="otros-precios">${lang === "eu" ? "Diesel" : "Diésel"} ${diesel} · G95 ${g95}</p>
           ${ahorro ? `<p class="ahorro">${lang === "eu" ? `${ahorro} € aurrezten duzu betetze bakoitzean <span class="nowrap">(batez beste)</span>` : `Ahorras ${ahorro} € por repostaje <span class="nowrap">frente a la media</span>`}</p>` : ""}
         </div>
@@ -607,64 +712,6 @@ function pintarResultadosRuta(colapsar) {
       </article>
     `;
   }).join("");
-
-  // El desvío en km se sustituye por minutos extra en cuanto OSRM responde;
-  // si OSRM falla, queda el desvío en km como hasta ahora.
-  calcularDesviosMin(listaVisible);
-}
-
-function aplicarDesvioMin(idx, g, extraSeg) {
-  const el = resultadosRuta.querySelector(`[data-desvio-idx="${idx}"]`);
-  if (!el) return;
-  const min = Math.round(extraSeg / 60);
-  const plantilla = min === 0 ? t().desde_salida_sin : t().desde_salida_min;
-  el.innerHTML = formatearDetalleRuta(plantilla
-    .replace("{km}", Math.round(g.kmEnRuta))
-    .replace("{min}", min));
-}
-
-// Minutos extra de trayecto al parar en cada gasolinera visible:
-// (origen→gasolinera + gasolinera→destino) − ruta directa, con la tabla de OSRM.
-async function calcularDesviosMin(listaVisible) {
-  if (!ultimaRuta || !ultimaRuta.origenCoord || !ultimaRuta.destinoCoord) return;
-  const token = ++tokenDesvio;
-  const claveBase = (ultimaRuta.origenNombre || "") + "|" + (ultimaRuta.destinoNombre || "") + "|";
-  const pendientes = [];
-  listaVisible.forEach((g, idx) => {
-    const clave = claveBase + g.lat_num.toFixed(5) + "," + g.lon_num.toFixed(5);
-    if (cacheDesvioSeg.has(clave)) {
-      aplicarDesvioMin(idx, g, cacheDesvioSeg.get(clave));
-    } else {
-      pendientes.push({ g, idx, clave });
-    }
-  });
-  if (!pendientes.length) return;
-
-  try {
-    const o = ultimaRuta.origenCoord, d = ultimaRuta.destinoCoord;
-    const coordsEst = pendientes.map(p => p.g.lon_num + "," + p.g.lat_num).join(";");
-    const idxs = pendientes.map((_, i) => i + 1).join(";");
-    const base = "https://router.project-osrm.org/table/v1/driving/";
-    const urlIda = base + o.lon + "," + o.lat + ";" + coordsEst
-      + "?sources=0&destinations=" + idxs + "&annotations=duration";
-    const urlVuelta = base + d.lon + "," + d.lat + ";" + coordsEst
-      + "?sources=" + idxs + "&destinations=0&annotations=duration";
-    const [ida, vuelta] = await Promise.all([
-      fetch(urlIda).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); }),
-      fetch(urlVuelta).then(r => { if (!r.ok) throw new Error("OSRM " + r.status); return r.json(); })
-    ]);
-    if (token !== tokenDesvio) return; // ya hay resultados más nuevos en pantalla
-    pendientes.forEach((p, i) => {
-      const tIda = ida.durations && ida.durations[0] ? ida.durations[0][i] : null;
-      const tVuelta = vuelta.durations && vuelta.durations[i] ? vuelta.durations[i][0] : null;
-      if (tIda == null || tVuelta == null) return;
-      const extraSeg = Math.max(0, tIda + tVuelta - ultimaRuta.duracionSeg);
-      cacheDesvioSeg.set(p.clave, extraSeg);
-      aplicarDesvioMin(p.idx, p.g, extraSeg);
-    });
-  } catch (e) {
-    // Sin respuesta de OSRM se queda el desvío en km ya pintado
-  }
 }
 
 async function buscarRuta() {
@@ -686,6 +733,7 @@ async function buscarRuta() {
   inputDestino.value = muniDestino;
   ocultarSugerencias();
   $("contexto-ruta").classList.add("hidden");
+  const escCarga = $("escalones-ruta"); if (escCarga) escCarga.classList.add("hidden");
   resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().cargando)}</div>`;
 
   try {
@@ -696,7 +744,7 @@ async function buscarRuta() {
     ultimaRuta.destinoNombre = muniDestino;
     ultimaRuta.origenCoord = origen;
     ultimaRuta.destinoCoord = destino;
-    pintarResultadosRuta(true);
+    pintarResultadosRuta(true, true);
   } catch (e) {
     mostrarFormularioRuta(true);
     resultadosRuta.innerHTML = `<div class="mensaje">${escapeHtml(t().error_ruta)}</div>`;
@@ -818,7 +866,7 @@ document.querySelectorAll(".fuel-btn").forEach(btn => {
     tipoCombustible = btn.dataset.fuel;
     document.querySelectorAll(".fuel-btn").forEach(b =>
       b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
-    if (ultimaRuta) pintarResultadosRuta(); else guardarEstado();
+    if (ultimaRuta) pintarResultadosRuta(false, true); else guardarEstado();
   });
 });
 

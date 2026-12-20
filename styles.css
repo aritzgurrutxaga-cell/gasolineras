@@ -1136,3 +1136,13 @@ body {
   background: #ef4444; border-color: #ef4444; color: #ffffff;
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4.5px #1f2937, 0 2px 6px rgba(15,23,42,0.25);
 }
+
+
+/* Escalones de desvío +2/+5/+10 min en Itinerario 20/12/2026:
+   mismo componente que los anillos de Cerca de mí. */
+.escalones-ruta .anillo-titulo { font-size: 0.68rem; letter-spacing: 0.01em; }
+.pagina-itinerario .mapa-ruta { height: clamp(210px, 30vh, 245px); margin-bottom: 0.45rem; }
+.pagina-itinerario .contexto-ruta { margin-bottom: 0.5rem; }
+.pagina-itinerario .contexto-ruta .resumen-ruta {
+  font-size: clamp(0.72rem, 3.4vw, 0.85rem); white-space: nowrap;
+}
