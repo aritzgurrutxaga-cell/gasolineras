@@ -19,7 +19,7 @@
 // muestra un dato provisional estándar pedido por Aritz el
 // 20/12/2026 (Bajando, Barato −2,0 %, tendencia 7 días −1,2 % y
 // sparkline descendente anclada a la media real de hoy), señalado
-// como provisional en el panel. Al alcanzar 7 días previos pasa
+// Al alcanzar 7 días previos pasa
 // automáticamente al cálculo real, sin tocar código.
 (function () {
   var contenedor = document.getElementById("recomendacion");
@@ -51,7 +51,6 @@
         return "(±" + x + " %)";
       },
       resumenInsuficiente: "Referencia actual de tu zona con los datos disponibles.",
-      provisional: "Dato provisional estándar mientras se completa el histórico de 7 días.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -83,7 +82,6 @@
         return "(±% " + x + ")";
       },
       resumenInsuficiente: "Uneko erreferentzia zure eremuan eskuragarri dauden datuekin.",
-      provisional: "Behin-behineko datu estandarra, 7 eguneko historikoa osatu arte.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -273,8 +271,7 @@
       var resumen, filas, pie;
       var act = actualizadoTxt(r.hoy.fecha);
       var n = r.provisional ? 7 : r.previos.length;
-      resumen = (r.provisional ? t.provisional + " " : "") +
-        t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
+      resumen = t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
       filas =
         fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
         fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + conSigno(r.delta, 3) +
@@ -299,15 +296,14 @@
         '<p class="recomendacion-nota">' + esc(pie) + "</p>" +
         "</section>";
     }
-    // Fila superior: tendencia + nivel con % (real, o provisional
-    // estándar mientras no haya 7 días previos) + sparkline + chevron.
+    // Fila superior: solo tendencia + sparkline + chevron. La pastilla
+    // de nivel (Barato/Habitual/Caro con %) se quitó el 20/12/2026 a
+    // petición de Aritz; el nivel sigue en el panel desplegable.
     var pastillas = "";
     if (r.tendencia) {
       pastillas += '<span class="franja-pastilla franja-tend-' + r.tendencia + '">' +
         iconoSvg(r.tendencia, 12) + esc(t.tendencia[r.tendencia]) + "</span>";
     }
-    pastillas += '<span class="franja-pastilla franja-nivel-' + r.nivel + '">' +
-      iconoSvg("etiqueta", 11) + esc(nivelTxt) + "</span>";
     var derecha = "";
     if (r.spark.length) {
       derecha = '<span class="franja-spark-wrap"><span class="franja-spark-label">' +
