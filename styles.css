@@ -1237,3 +1237,15 @@ body {
 .recomendacion-fila dd { margin: 0; font-weight: 700; color: #0f172a; white-space: nowrap; }
 .recomendacion-fuentes { margin: 0.2rem 0 0; padding-left: 1.15rem; }
 .recomendacion-fuentes a { color: #dc2626; }
+
+/* Banner «Más barato de lo habitual» 20/12/2026: tintes por estado. */
+.recomendacion-muy_bajo .recomendacion-btn { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.recomendacion-algo_bajo .recomendacion-btn { background: #f7fef9; border-color: #d1fae5; color: #166534; }
+.recomendacion-habitual .recomendacion-btn { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+.recomendacion-algo_alto .recomendacion-btn { background: #fffdf5; border-color: #fef3c7; color: #92400e; }
+.recomendacion-muy_alto .recomendacion-btn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.recomendacion-insuficiente .recomendacion-btn { background: #f8fafc; border-color: #e2e8f0; color: #475569; }
+.recomendacion-titulo { display: inline-flex; align-items: center; gap: 6px; line-height: 1.25; }
+.recomendacion-icono { flex: 0 0 auto; }
+.recomendacion-explicacion { margin: 0.55rem 0 0; }
+.recomendacion-nota { margin: 0.7rem 0 0; font-size: 0.82rem; color: #64748b; }

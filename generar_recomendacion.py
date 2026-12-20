@@ -11,6 +11,7 @@ solo 1 (el más relevante/reciente) como punto extra con su fuente. Si la descar
 noticias. Un noticias.json manual reciente tiene prioridad si existe.
 """
 import json
+import statistics
 import os
 import re
 import unicodedata
@@ -57,8 +58,14 @@ def estadisticas(gasolineras):
     return {
         "diesel_medio": round(sum(diesel) / len(diesel), 3) if diesel else None,
         "diesel_minimo": round(min(diesel), 3) if diesel else None,
+        "diesel_maximo": round(max(diesel), 3) if diesel else None,
+        "diesel_mediana": round(statistics.median(diesel), 3) if diesel else None,
+        "diesel_n": len(diesel),
         "g95_media": round(sum(g95) / len(g95), 3) if g95 else None,
         "g95_minima": round(min(g95), 3) if g95 else None,
+        "g95_maxima": round(max(g95), 3) if g95 else None,
+        "g95_mediana": round(statistics.median(g95), 3) if g95 else None,
+        "g95_n": len(g95),
     }
 
 
@@ -202,6 +209,10 @@ def main():
         raise SystemExit("precios_gasolineras.json sin datos; no se genera consejo")
 
     hoy = date.today()
+    try:
+        hoy = datetime.fromisoformat(str(payload.get("fecha_descarga", ""))).date()
+    except ValueError:
+        pass
     espana = estadisticas(datos)
     euskadi = estadisticas([g for g in datos if g.get("Provincia") in PROVINCIAS_EUSKADI])
 

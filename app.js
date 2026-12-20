@@ -910,9 +910,25 @@ function pintarVistaCerca(reencuadrar) {
   try { pintarAnillos(); } catch (e) { /* los anillos no bloquean la lista */ }
   const { lista20, colPrecio, precioMedio } = estadoCerca;
   const lista = lista20.filter(g => dentroDeAnillo(g, radioKm));
+  // Ámbito del banner histórico: Euskadi si la mayoría de estaciones
+  // del conjunto de 20 km están en Bizkaia/Gipuzkoa/Araba; si no, España.
+  try {
+    const provEuskadi = new Set(["BIZKAIA", "GIPUZKOA", "ARABA/ÁLAVA"]);
+    const enEuskadi = lista20.filter(g => provEuskadi.has(g.Provincia)).length;
+    document.dispatchEvent(new CustomEvent("gasolina-zona", { detail: {
+      ambito: lista20.length && enEuskadi * 2 >= lista20.length ? "euskadi" : "espana",
+      combustible: tipoCombustible === "Diésel" ? "diesel" : "g95",
+      radio: radioKm
+    } }));
+  } catch (e) {}
   if (selectedStationId && !lista.some(g => idEstacion(g) === selectedStationId)) {
     selectedStationId = null;
   }
+  // Rescatar el banner antes de repintar: si ya estaba dentro de
+  // #resultados (entre tarjetas), innerHTML lo destruiría y el
+  // consejo desaparecería en el segundo pintado.
+  const consejo = document.getElementById("recomendacion");
+  if (consejo) consejo.remove();
   if (!lista.length) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
   } else {
@@ -920,8 +936,7 @@ function pintarVistaCerca(reencuadrar) {
     const precioMin = Math.min(...precios);
     resultados.innerHTML = lista.map(g => tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio)).join("");
   }
-  // «Nuestro consejo» entre la 1.ª y la 2.ª tarjeta
-  const consejo = document.getElementById("recomendacion");
+  // Banner histórico entre la 1.ª y la 2.ª tarjeta
   if (consejo) {
     const tarjetas = resultados.querySelectorAll(".gasolinera-card");
     if (tarjetas.length >= 2) tarjetas[1].before(consejo);
@@ -969,7 +984,10 @@ async function pintarResultados(opciones) {
     if (anillosCerca) anillosCerca.classList.add("hidden");
     if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
     if (tituloResultados) tituloResultados.textContent = lang === "eu" ? "Emaitzak" : "Resultados";
+    const consejoSinMuni = document.getElementById("recomendacion");
+    if (consejoSinMuni) consejoSinMuni.remove();
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().seleccione_municipio)}</div>`;
+    if (consejoSinMuni) resultados.appendChild(consejoSinMuni);
     return;
   }
 
