@@ -1249,3 +1249,53 @@ body {
 .recomendacion-icono { flex: 0 0 auto; }
 .recomendacion-explicacion { margin: 0.55rem 0 0; }
 .recomendacion-nota { margin: 0.7rem 0 0; font-size: 0.82rem; color: #64748b; }
+
+/* Mini franja de espectro sobre la 1.ª tarjeta 20/12/2026.
+   Sustituye al banner entre tarjetas; mapa cerca ~40 px más bajo
+   para que franja + 1.ª tarjeta entren sin scroll en 390×844. */
+.mapa-cerca { height: clamp(190px, 26vh, 220px); min-height: 190px; }
+.pagina-cerca .cabecera-resultados { justify-content: space-between; margin-bottom: 0.35rem; }
+.pagina-cerca .cabecera-resultados .fecha-datos { margin-left: auto; }
+.pagina-cerca #recomendacion { margin: 0 0 8px; }
+.pagina-cerca #recomendacion.hidden { display: none !important; }
+.franja-espectro {
+  display: block; width: 100%; min-height: 46px; box-sizing: border-box;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+  padding: 6px 10px 7px; font-family: inherit; cursor: pointer; text-align: left;
+}
+.franja-espectro.abierta { border-color: #94a3b8; }
+.franja-fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.franja-prefijo { color: #334155; font-size: 0.82rem; font-weight: 600; flex: 0 0 auto; }
+.franja-estado { font-size: 0.86rem; font-weight: 600; line-height: 1.2; min-width: 0; }
+.franja-espectro .recomendacion-chevron { margin-left: auto; color: #64748b; }
+.franja-espectro-fila { margin-top: 4px; gap: 8px; }
+.franja-extremo { font-size: 0.66rem; font-weight: 600; flex: 0 0 auto; }
+.franja-barato { color: #4d7c66; }
+.franja-caro { color: #b45309; }
+.franja-barra {
+  position: relative; flex: 1 1 auto; height: 7px; border-radius: 999px;
+  background: linear-gradient(90deg, #3ca374 0%, #e2e8f0 50%, #d97706 100%);
+}
+.franja-centro {
+  position: absolute; left: 50%; top: -2px; width: 1.5px; height: 11px;
+  background: #94a3b8; transform: translateX(-50%); border-radius: 1px;
+}
+.franja-marcador {
+  position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+  background: #ffffff; border: 2px solid #475569; box-sizing: border-box;
+  transform: translate(-50%, -50%); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+.recomendacion-muy_bajo .franja-estado, .recomendacion-algo_bajo .franja-estado,
+.recomendacion-muy_bajo .recomendacion-icono, .recomendacion-algo_bajo .recomendacion-icono { color: #1f6e4c; }
+.recomendacion-muy_bajo .franja-marcador, .recomendacion-algo_bajo .franja-marcador { border-color: #1f6e4c; }
+.recomendacion-habitual .franja-estado, .recomendacion-habitual .recomendacion-icono { color: #334155; }
+.recomendacion-algo_alto .franja-estado, .recomendacion-muy_alto .franja-estado,
+.recomendacion-algo_alto .recomendacion-icono, .recomendacion-muy_alto .recomendacion-icono { color: #b45309; }
+.recomendacion-algo_alto .franja-marcador, .recomendacion-muy_alto .franja-marcador { border-color: #b45309; }
+.pagina-cerca #recomendacion .recomendacion-panel {
+  margin-top: 8px; border-radius: 10px; border-color: #cbd5e1;
+}
+.pagina-cerca #recomendacion .recomendacion-panel::before {
+  top: -5px; left: 28px; width: 8px; height: 8px;
+  border-left-color: #cbd5e1; border-top-color: #cbd5e1;
+}

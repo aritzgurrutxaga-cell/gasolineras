@@ -1,28 +1,25 @@
-// Banner «Más barato de lo habitual» entre la 1.ª y la 2.ª tarjeta,
-// con panel desplegable tipo tooltip.
+// Mini franja de espectro «Zona: En su precio habitual» sobre la
+// 1.ª tarjeta de Cerca de mí, con panel desplegable anclado.
 //
-// Auditoría 20/12/2026: ya existe histórico persistente en el repo
-// (historico_precios.json, generado por generar_recomendacion.py en el
-// workflow de precios): un snapshot idempotente por día con medias y
-// mínimos de diésel/G95 para España y Euskadi. Serie real desde el
-// 15/12/2026 (la entrada del 08/12 es estimada y se excluye).
+// Histórico persistente en el repo (historico_precios.json, generado
+// por generar_recomendacion.py en el workflow de precios): snapshot
+// idempotente por día con medias/mínimos diésel/G95 de España y
+// Euskadi. Serie real desde el 15/12/2026 (la entrada del 08/12 es
+// estimada y se excluye); sigue acumulándose sin reiniciar.
 //
-// Definición: media de hoy (último snapshot) frente a la media de las
-// medias diarias anteriores (ventana de hasta 30 días), mismo
-// combustible y mismo ámbito agregado (Euskadi si la zona de búsqueda
-// está en Bizkaia/Gipuzkoa/Araba; si no, España). Nunca se compara el
-// mínimo de una estación contra la media histórica. Con menos de 7
-// días anteriores comparables se muestra el estado honesto de
-// histórico insuficiente, sin inventar veredicto.
-//
-// La media de «frente a la media» de la tarjeta de ahorro es otra: la
-// del conjunto de 20 km de la búsqueda. El tooltip lo aclara.
+// Media de hoy frente a media de las medias diarias anteriores
+// (ventana hasta 30 días), mismo combustible y ámbito agregado
+// (Euskadi si la zona está en Bizkaia/Gipuzkoa/Araba; si no, España).
+// Con menos de 7 días anteriores comparables la franja se muestra
+// centrada en «En su precio habitual» / «Ohiko prezioan» (marcador
+// al 50 %) y el panel solo enseña datos reales de hoy, sin inventar
+// media ni rango históricos.
 (function () {
   var contenedor = document.getElementById("recomendacion");
   if (!contenedor) return;
   var historico = null;
   var abierto = false;
-  var zona = { ambito: "espana", combustible: "diesel", radio: 20 };
+  var zona = { ambito: "espana", combustible: "diesel", radio: 20, fechaDatos: null };
   var claveZona = "";
 
   var ESTADOS = {
@@ -30,57 +27,46 @@
     algo_bajo: { es: "Algo más barato de lo habitual", eu: "Ohi baino apur bat merkeago", icono: "baja" },
     habitual: { es: "En su precio habitual", eu: "Ohiko prezioan", icono: "plano" },
     algo_alto: { es: "Algo más caro de lo habitual", eu: "Ohi baino apur bat garestiago", icono: "sube" },
-    muy_alto: { es: "Más caro de lo habitual", eu: "Ohi baino garestiago", icono: "sube" },
-    insuficiente: { es: "Reuniendo histórico para comparar", eu: "Historikoa osatzen alderatzeko", icono: "info" }
+    muy_alto: { es: "Más caro de lo habitual", eu: "Ohi baino garestiago", icono: "sube" }
   };
 
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
+      prefijo: "Zona:", barato: "Barato", caro: "Caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
-      ambito: "Combustible y ámbito",
-      mediaHoy: "Media de hoy",
-      mediaHistorica: "Media histórica",
-      diferencia: "Diferencia",
-      rango: "Rango histórico (medias diarias)",
-      ventana: "Ventana analizada",
-      dias: "días",
-      actualizacion: "Última actualización",
-      diasGuardados: "Días comparables guardados",
-      notaAhorro: "La media de la tarjeta de ahorro es la de las gasolineras a 20 km de tu búsqueda; esta comparación usa la media de todo el ámbito.",
-      explicacionInsuficiente: function (n, desde) {
-        return "Llevamos " + n + " de 7 días comparables" + (desde ? " desde el " + desde : "") +
-          ". Con 7 días empezaremos a decir si está más barato o más caro de lo habitual.";
-      },
-      explicacion: function (ambito, combustible, pct) {
-        var dir = pct < 0 ? "por debajo" : pct > 0 ? "por encima" : "igual que";
-        return "La media de hoy de " + combustible.toLowerCase() + " en " + ambito + " está " +
-          (pct === 0 ? dir + " su media histórica." : Math.abs(pct).toFixed(1).replace(".", ",") + " % " + dir + " de su media histórica.");
+      mediaHoy: "Media hoy",
+      mediaUltimos: function (n) { return "Media últimos " + n + " días"; },
+      rangoDias: function (n) { return "Rango " + n + " días"; },
+      rangoHoy: "Rango hoy en la zona",
+      ambitoPie: "Ámbito", actualizado: "Actualizado",
+      dia: "día", dias: "días",
+      resumenInsuficiente: "Referencia actual de tu zona con los datos disponibles.",
+      resumen: function (pct, n) {
+        var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
+        if (Math.abs(pct) < 0.05) return "La media hoy en tu zona está en línea con su media de los últimos " + n + " días.";
+        return "La media hoy en tu zona está un " + x + (pct < 0 ? " por debajo" : " por encima") +
+          " de su media de los últimos " + n + " días.";
       }
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
+      prefijo: "Eremua:", barato: "Merke", caro: "Garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
-      ambito: "Erregaia eta eremua",
       mediaHoy: "Gaurko batez bestekoa",
-      mediaHistorica: "Batez besteko historikoa",
-      diferencia: "Aldea",
-      rango: "Tarte historikoa (eguneko batez bestekoak)",
-      ventana: "Aztertutako tartea",
-      dias: "egun",
-      actualizacion: "Azken eguneratzea",
-      diasGuardados: "Gordetako egun alderagarriak",
-      notaAhorro: "Aurrezpen-txarteleko batez bestekoa zure bilaketatik 20 km-ra dauden gasolindegiena da; alderaketa honek eremu osoko batez bestekoa erabiltzen du.",
-      explicacionInsuficiente: function (n, desde) {
-        return n + " egun alderagarri ditugu 7tik" + (desde ? ", " + desde + "tik" : "") +
-          ". 7 egunekin hasiko gara ohikoa baino merkeago edo garestiago dagoen esaten.";
-      },
-      explicacion: function (ambito, combustible, pct) {
-        return "Gaurko " + combustible.toLowerCase() + " batez bestekoa " + ambito + "n " +
-          (pct === 0 ? "bere batez besteko historikoaren parean dago."
-            : Math.abs(pct).toFixed(1).replace(".", ",") + " % " + (pct < 0 ? "beherago" : "gorago") + " dago bere batez besteko historikotik.");
+      mediaUltimos: function (n) { return "Azken " + n + " egunetako batez bestekoa"; },
+      rangoDias: function (n) { return n + " egunetako tartea"; },
+      rangoHoy: "Gaurko tartea eremuan",
+      ambitoPie: "Eremua", actualizado: "Eguneratua",
+      dia: "egun", dias: "egun",
+      resumenInsuficiente: "Uneko erreferentzia zure eremuan eskuragarri dauden datuekin.",
+      resumen: function (pct, n) {
+        var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
+        if (Math.abs(pct) < 0.05) return "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekoaren parean dago.";
+        return "Gaurko batez bestekoa zure eremuan azken " + n + " egunetako batez bestekotik " + x +
+          (pct < 0 ? " beherago" : " gorago") + " dago.";
       }
     }
   };
@@ -94,40 +80,60 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
-  function precio(v) {
+  function num(v) {
     var n = Number(v);
-    if (!isFinite(n) || n <= 0) return null;
-    return n.toFixed(3).replace(".", ",") + " €/L";
+    return isFinite(n) && n > 0 ? n : null;
   }
-  function fechaCorta(iso) {
+  function precio(v) {
+    var n = num(v);
+    return n == null ? null : n.toFixed(3).replace(".", ",") + " €/L";
+  }
+  function precioSinL(v) {
+    var n = num(v);
+    return n == null ? null : n.toFixed(3).replace(".", ",") + " €";
+  }
+  function fechaDM(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
-    return m ? m[3] + "/" + m[2] + "/" + m[1] : null;
+    return m ? m[3] + "/" + m[2] : null;
+  }
+  function actualizadoTxt(fechaSnapshot) {
+    if (zona.fechaDatos) {
+      var f = new Date(zona.fechaDatos);
+      if (!isNaN(f.getTime())) {
+        var dd = String(f.getDate()).padStart(2, "0");
+        var mm = String(f.getMonth() + 1).padStart(2, "0");
+        var hh = String(f.getHours()).padStart(2, "0");
+        var min = String(f.getMinutes()).padStart(2, "0");
+        return dd + "/" + mm + " " + hh + ":" + min;
+      }
+    }
+    return fechaDM(fechaSnapshot);
   }
   function iconoSvg(nombre) {
     var paths = {
       baja: '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
       sube: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
-      plano: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
-      info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+      plano: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
     };
-    return '<svg class="icono-svg recomendacion-icono" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      (paths[nombre] || paths.info) + "</svg>";
+    return '<svg class="icono-svg recomendacion-icono" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (paths[nombre] || paths.plano) + "</svg>";
   }
-  function campoMedia() {
-    return zona.combustible === "g95" ? "g95_media" : "diesel_medio";
+  function campos() {
+    return zona.combustible === "g95"
+      ? { media: "g95_media", minimo: "g95_minima", maximo: "g95_maxima" }
+      : { media: "diesel_medio", minimo: "diesel_minimo", maximo: "diesel_maximo" };
   }
   function serie() {
     if (!Array.isArray(historico)) return [];
-    var campo = campoMedia();
+    var c = campos();
     var porFecha = {};
     historico.forEach(function (h) {
       if (!h || !h.fecha || h.origen) return;
-      var v = h[zona.ambito] && Number(h[zona.ambito][campo]);
-      if (isFinite(v) && v > 0) porFecha[h.fecha] = v;
+      var datos = h[zona.ambito] || {};
+      var v = num(datos[c.media]);
+      if (v != null) porFecha[h.fecha] = { fecha: h.fecha, media: v, minimo: num(datos[c.minimo]), maximo: num(datos[c.maximo]) };
     });
-    return Object.keys(porFecha).sort().map(function (f) {
-      return { fecha: f, media: porFecha[f] };
-    });
+    return Object.keys(porFecha).sort().map(function (f) { return porFecha[f]; });
   }
   function calcular() {
     var s = serie();
@@ -137,9 +143,10 @@
     var previos = s.slice(0, -1).filter(function (d) {
       return new Date(d.fecha + "T00:00:00Z").getTime() >= limite;
     }).slice(-30);
-    var r = { hoy: hoy, previos: previos, estado: "insuficiente",
-      mediaHistorica: null, delta: null, deltaPct: null, rangoMin: null, rangoMax: null };
-    if (previos.length < 7) return r;
+    var r = { hoy: hoy, previos: previos, totalDias: s.length, suficiente: previos.length >= 7,
+      estado: "habitual", mediaHistorica: null, delta: null, deltaPct: null,
+      rangoMin: null, rangoMax: null, pos: 50 };
+    if (!r.suficiente) return r;
     var medias = previos.map(function (d) { return d.media; });
     r.mediaHistorica = medias.reduce(function (a, b) { return a + b; }, 0) / medias.length;
     r.delta = hoy.media - r.mediaHistorica;
@@ -149,6 +156,7 @@
     var p = r.deltaPct;
     r.estado = p <= -4 ? "muy_bajo" : p <= -1.5 ? "algo_bajo"
       : p < 1.5 ? "habitual" : p < 4 ? "algo_alto" : "muy_alto";
+    r.pos = Math.min(1, Math.max(0, (p + 5) / 10)) * 100;
     return r;
   }
   function fila(clave, valor) {
@@ -166,45 +174,52 @@
     var combustibleNombre = zona.combustible === "g95" ? t.g95 : t.diesel;
     var panel = "";
     if (abierto) {
-      var explicacion, filas;
-      if (r.estado === "insuficiente") {
-        explicacion = t.explicacionInsuficiente(r.previos.length,
-          r.previos.length ? fechaCorta(r.previos[0].fecha) : fechaCorta(r.hoy.fecha));
-        filas =
-          fila(t.ambito, combustibleNombre + " · " + ambitoNombre) +
-          fila(t.mediaHoy, precio(r.hoy.media)) +
-          fila(t.diasGuardados, r.previos.length + " / 7") +
-          fila(t.actualizacion, fechaCorta(r.hoy.fecha));
+      var resumen, filas, pie;
+      var act = actualizadoTxt(r.hoy.fecha);
+      if (!r.suficiente) {
+        resumen = t.resumenInsuficiente;
+        filas = fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media));
+        if (r.hoy.minimo != null && r.hoy.maximo != null) {
+          filas += fila(t.rangoHoy, precioSinL(r.hoy.minimo) + " – " + precio(r.hoy.maximo));
+        }
+        pie = t.ambitoPie + ": " + ambitoNombre +
+          (r.totalDias >= 1 ? " · " + r.totalDias + " " + (r.totalDias === 1 ? t.dia : t.dias) : "") +
+          (act ? " · " + t.actualizado + " " + act : "");
       } else {
+        var n = r.previos.length;
         var signo = r.delta > 0 ? "+" : r.delta < 0 ? "−" : "";
-        var dif = signo + Math.abs(r.delta).toFixed(3).replace(".", ",") + " €/L · " +
-          signo + Math.abs(r.deltaPct).toFixed(1).replace(".", ",") + " %";
-        explicacion = t.explicacion(ambitoNombre, combustibleNombre, r.deltaPct);
+        resumen = t.resumen(r.deltaPct, n);
         filas =
-          fila(t.ambito, combustibleNombre + " · " + ambitoNombre) +
-          fila(t.mediaHoy, precio(r.hoy.media)) +
-          fila(t.mediaHistorica, precio(r.mediaHistorica)) +
-          fila(t.diferencia, dif) +
-          fila(t.rango, precio(r.rangoMin) + " – " + precio(r.rangoMax)) +
-          fila(t.ventana, r.previos.length + " " + t.dias + " · " +
-            fechaCorta(r.previos[0].fecha) + " – " + fechaCorta(r.previos[r.previos.length - 1].fecha)) +
-          fila(t.actualizacion, fechaCorta(r.hoy.fecha));
+          fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
+          fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + signo +
+            Math.abs(r.delta).toFixed(3).replace(".", ",") + " €)") +
+          fila(t.rangoDias(n), precioSinL(r.rangoMin) + " – " + precio(r.rangoMax));
+        pie = t.ambitoPie + ": " + ambitoNombre + (act ? " · " + t.actualizado + " " + act : "");
       }
       panel =
         '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(titulo) + '">' +
         '<div class="recomendacion-panel-cabecera"><strong>' + esc(titulo) + "</strong>" +
         '<button type="button" class="recomendacion-cerrar" aria-label="' + esc(t.cerrar) + '">×</button></div>' +
-        '<p class="recomendacion-explicacion">' + esc(explicacion) + "</p>" +
+        '<p class="recomendacion-explicacion">' + esc(resumen) + "</p>" +
         '<dl class="recomendacion-datos">' + filas + "</dl>" +
-        '<p class="recomendacion-nota">' + esc(t.notaAhorro) + "</p>" +
+        '<p class="recomendacion-nota">' + esc(pie) + "</p>" +
         "</section>";
     }
-    contenedor.className = "recomendacion recomendacion-" + r.estado;
+    contenedor.className = "recomendacion recomendacion-" + r.estado + (contenedor.classList.contains("hidden") ? " hidden" : "");
     contenedor.innerHTML =
-      '<button type="button" class="recomendacion-btn" aria-expanded="' + abierto + '" aria-controls="recomendacion-panel">' +
-      '<span class="recomendacion-titulo">' + iconoSvg(estado.icono) + "<span>" + esc(titulo) + "</span></span>" +
-      '<svg class="recomendacion-chevron' + (abierto ? " abierto" : "") + '" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-      "</button>" + panel;
+      '<button type="button" class="recomendacion-btn franja-espectro' + (abierto ? " abierta" : "") +
+      '" aria-expanded="' + abierto + '" aria-controls="recomendacion-panel">' +
+      '<span class="franja-fila">' + iconoSvg(estado.icono) +
+      '<span class="franja-prefijo">' + esc(t.prefijo) + "</span>" +
+      '<span class="franja-estado">' + esc(titulo) + "</span>" +
+      '<svg class="recomendacion-chevron' + (abierto ? " abierto" : "") + '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+      "</span>" +
+      '<span class="franja-fila franja-espectro-fila">' +
+      '<span class="franja-extremo franja-barato">' + esc(t.barato) + "</span>" +
+      '<span class="franja-barra"><span class="franja-centro"></span>' +
+      '<span class="franja-marcador" style="left:' + r.pos.toFixed(1) + '%"></span></span>' +
+      '<span class="franja-extremo franja-caro">' + esc(t.caro) + "</span>" +
+      "</span></button>" + panel;
     contenedor.querySelector(".recomendacion-btn").addEventListener("click", function (e) {
       e.stopPropagation();
       abierto = !abierto;
@@ -234,12 +249,13 @@
     var nueva = {
       ambito: d.ambito === "euskadi" ? "euskadi" : "espana",
       combustible: d.combustible === "g95" ? "g95" : "diesel",
-      radio: d.radio || 20
+      radio: d.radio || 20,
+      fechaDatos: d.fechaDatos || zona.fechaDatos
     };
     var clave = nueva.ambito + "|" + nueva.combustible + "|" + nueva.radio;
+    zona = nueva;
     if (clave === claveZona) return;
     claveZona = clave;
-    zona = nueva;
     abierto = false;
     pintar();
   });

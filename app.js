@@ -186,9 +186,11 @@ function pintarFechaDatos() {
   if (!fechaDatos || !fechaDescargaDatos) return;
   const f = new Date(fechaDescargaDatos);
   if (Number.isNaN(f.getTime())) return;
-  const fechaTxt = f.toLocaleDateString(lang === "eu" ? "eu-ES" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const horaTxt = f.toLocaleTimeString(lang === "eu" ? "eu-ES" : "es-ES", { hour: "2-digit", minute: "2-digit" });
-  fechaDatos.textContent = (lang === "eu" ? "Datuak: " : "Datos del ") + fechaTxt + " " + horaTxt;
+  const dd = String(f.getDate()).padStart(2, "0");
+  const mm = String(f.getMonth() + 1).padStart(2, "0");
+  const hh = String(f.getHours()).padStart(2, "0");
+  const min = String(f.getMinutes()).padStart(2, "0");
+  fechaDatos.textContent = dd + "/" + mm + " " + hh + ":" + min;
 }
 
 function aplicarIdioma() {
@@ -778,8 +780,8 @@ function pintarMapaCerca(lista) {
   }
   mapaCercaEl.classList.remove("hidden");
   mapaCercaEl.style.display = "block";
-  mapaCercaEl.style.height = "clamp(230px, 31vh, 260px)";
-  mapaCercaEl.style.minHeight = "230px";
+  mapaCercaEl.style.height = "clamp(190px, 26vh, 220px)";
+  mapaCercaEl.style.minHeight = "190px";
   if (!mapaCerca) {
     // El mapa nace ya con vista (centro + zoom). Antes nacía sin vista
     // y dependía de un fitBounds posterior: si ese encuadre fallaba o
@@ -902,6 +904,8 @@ function tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio) {
 
 function pintarVistaCerca(reencuadrar) {
   if (!estadoCerca) return;
+  const franja = document.getElementById("recomendacion");
+  if (franja) franja.classList.remove("hidden");
   actualizarBarraResumenCerca();
   pintarFechaDatos();
   if (tituloResultados) {
@@ -918,30 +922,21 @@ function pintarVistaCerca(reencuadrar) {
     document.dispatchEvent(new CustomEvent("gasolina-zona", { detail: {
       ambito: lista20.length && enEuskadi * 2 >= lista20.length ? "euskadi" : "espana",
       combustible: tipoCombustible === "Diésel" ? "diesel" : "g95",
-      radio: radioKm
+      radio: radioKm,
+      fechaDatos: fechaDescargaDatos || null
     } }));
   } catch (e) {}
   if (selectedStationId && !lista.some(g => idEstacion(g) === selectedStationId)) {
     selectedStationId = null;
   }
-  // Rescatar el banner antes de repintar: si ya estaba dentro de
-  // #resultados (entre tarjetas), innerHTML lo destruiría y el
-  // consejo desaparecería en el segundo pintado.
-  const consejo = document.getElementById("recomendacion");
-  if (consejo) consejo.remove();
+  // La mini franja de espectro vive fuera de #resultados (sobre la
+  // 1.ª tarjeta), así que repintar la lista no la destruye.
   if (!lista.length) {
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().sin_resultados)}</div>`;
   } else {
     const precios = lista.map(g => g[colPrecio]).filter(p => Number.isFinite(p));
     const precioMin = Math.min(...precios);
     resultados.innerHTML = lista.map(g => tarjetaCercaHtml(g, precioMin, precioMedio, colPrecio)).join("");
-  }
-  // Banner histórico entre la 1.ª y la 2.ª tarjeta
-  if (consejo) {
-    const tarjetas = resultados.querySelectorAll(".gasolinera-card");
-    if (tarjetas.length >= 2) tarjetas[1].before(consejo);
-    else if (tarjetas.length === 1) tarjetas[0].after(consejo);
-    else resultados.appendChild(consejo);
   }
   // El mapa va después de la lista y protegido: si Leaflet falla o
   // tarda, los resultados ya están en pantalla.
@@ -984,10 +979,9 @@ async function pintarResultados(opciones) {
     if (anillosCerca) anillosCerca.classList.add("hidden");
     if (mapaCercaEl) mapaCercaEl.classList.add("hidden");
     if (tituloResultados) tituloResultados.textContent = lang === "eu" ? "Emaitzak" : "Resultados";
-    const consejoSinMuni = document.getElementById("recomendacion");
-    if (consejoSinMuni) consejoSinMuni.remove();
+    const franjaSinMuni = document.getElementById("recomendacion");
+    if (franjaSinMuni) franjaSinMuni.classList.add("hidden");
     resultados.innerHTML = `<div class="mensaje">${escapeHtml(t().seleccione_municipio)}</div>`;
-    if (consejoSinMuni) resultados.appendChild(consejoSinMuni);
     return;
   }
 
