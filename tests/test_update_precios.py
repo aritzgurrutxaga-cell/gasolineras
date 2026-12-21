@@ -65,5 +65,59 @@ class NormalizacionTests(unittest.TestCase):
         self.assertIsNone(update_precios._clave_coords("", "x"))
 
 
+class ComparacionIncrementalTests(unittest.TestCase):
+    def test_detecta_nuevas_modificadas_sin_cambios_y_bajas(self):
+        import json
+        import os
+        import tempfile
+        anteriores = [
+            {"IDEESS": "1", "Precio Gasoleo A": "1,500"},
+            {"IDEESS": "2", "Precio Gasoleo A": "1,600"},
+            {"IDEESS": "3", "Precio Gasoleo A": "1,700"},
+        ]
+        nuevos = [
+            {"IDEESS": "1", "Precio Gasoleo A": "1,500"},
+            {"IDEESS": "2", "Precio Gasoleo A": "1,650"},
+            {"IDEESS": "4", "Precio Gasoleo A": "1,800"},
+        ]
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "precios.json")
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"datos": anteriores}, f)
+            resultado, cambios = update_precios.comparar_catalogo_incremental(
+                nuevos, fichero=ruta
+            )
+        self.assertEqual(resultado, nuevos)
+        self.assertEqual(cambios, {
+            "nuevas": 1, "modificadas": 1, "sin_cambios": 1, "bajas": 1
+        })
+
+    def test_rechaza_estaciones_sin_ideess(self):
+        import json
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "precios.json")
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"datos": [{"IDEESS": "1"}]}, f)
+            with self.assertRaisesRegex(ValueError, "sin IDEESS"):
+                update_precios.comparar_catalogo_incremental(
+                    [{"Rótulo": "Sin código"}], fichero=ruta
+                )
+
+    def test_rechaza_ideess_duplicados(self):
+        import json
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "precios.json")
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"datos": [{"IDEESS": "1"}]}, f)
+            with self.assertRaisesRegex(ValueError, "duplicado"):
+                update_precios.comparar_catalogo_incremental(
+                    [{"IDEESS": "1"}, {"IDEESS": "1"}], fichero=ruta
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
