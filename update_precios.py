@@ -132,7 +132,7 @@ def descargar_por_proxy():
     datos = payload["ListaEESSPrecio"]
     if len(datos) < 5000:
         raise ValueError(f"Proxy devolvió solo {len(datos)} estaciones")
-    m = re.search(r"(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})",
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})",
                   str(payload.get("Fecha", "")))
     if not m:
         raise ValueError("Proxy: falta una fecha de datos válida")
