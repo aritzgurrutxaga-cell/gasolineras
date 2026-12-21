@@ -86,7 +86,7 @@ const { chromium } = require("playwright");
       const map = document.querySelector("#mapa-cerca");
       return map && !map.classList.contains("hidden");
     }, null, { timeout: 15000 });
-    await page.waitForFunction(() => !!window.L && !!document.querySelector("#mapa-cerca .leaflet-container"), null, { timeout: 15000 });
+    await page.waitForFunction(() => !!window.L && !!document.querySelector("#mapa-cerca.leaflet-container"), null, { timeout: 15000 });
     results.push("Geolocalización concedida y mapa Leaflet: OK");
 
     const privacyPage = await context.newPage();
