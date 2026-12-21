@@ -1,5 +1,5 @@
-// Franja de histórico real: no se muestran niveles, tendencias ni curvas
-// hasta disponer de al menos siete días previos comparables.
+// La comparación de medias requiere al menos dos días previos; la tendencia
+// de siete días solo se muestra cuando existe una referencia real comparable.
 (function () {
   var contenedor = document.getElementById("recomendacion");
   if (!contenedor) return;
@@ -11,7 +11,6 @@
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
-      insuficiente: "Histórico insuficiente",
       barato: "barato", caro: "caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
@@ -30,7 +29,6 @@
         if (nivel === "caro") return "(+" + x + " %)";
         return "(±" + x + " %)";
       },
-      resumenInsuficiente: "Aún no hay siete días previos de datos reales para comparar. No se calcula una tendencia ni un nivel de precio.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -43,7 +41,6 @@
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
-      insuficiente: "Historia nahikorik ez",
       barato: "merke", caro: "garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
@@ -62,7 +59,6 @@
         if (nivel === "caro") return "(+% " + x + ")";
         return "(±% " + x + ")";
       },
-      resumenInsuficiente: "Oraindik ez dago zazpi eguneko benetako daturik alderatzeko. Ez da prezio-mailarik edo joerarik kalkulatzen.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -156,7 +152,7 @@
     var previos = s.slice(0, -1).filter(function (d) {
       return new Date(d.fecha + "T00:00:00Z").getTime() >= limite;
     }).slice(-30);
-    var r = { hoy: hoy, previos: previos, totalDias: s.length, suficiente: previos.length >= 7,
+    var r = { hoy: hoy, previos: previos, totalDias: s.length, suficiente: previos.length >= 2,
       provisional: false,
       nivel: "habitual", mediaHistorica: null, delta: null, deltaPct: null,
       rangoMin: null, rangoMax: null, pos: 50,
@@ -221,36 +217,7 @@
     if (!r) { contenedor.innerHTML = ""; return; }
     var lang = idioma();
     var t = TEXTOS[lang];
-    if (!r.suficiente) {
-      var area = zona.ambito === "euskadi" ? t.euskadi : t.espana;
-      var fuel = zona.combustible === "g95" ? t.g95 : t.diesel;
-      var fecha = actualizadoTxt(r.hoy.fecha);
-      var detalle = t.resumenInsuficiente;
-      var panelInsuficiente = abierto
-        ? '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(t.insuficiente) + '">' +
-          '<div class="recomendacion-panel-cabecera"><strong>' + esc(t.insuficiente) + '</strong>' +
-          '<button type="button" class="recomendacion-cerrar" aria-label="' + esc(t.cerrar) + '">×</button></div>' +
-          '<p class="recomendacion-explicacion">' + esc(detalle) + '</p>' +
-          '<dl class="recomendacion-datos">' + fila(t.mediaHoy + " · " + fuel, precio(r.hoy.media)) + '</dl>' +
-          '<p class="recomendacion-nota">' + esc(t.ambitoPie + ": " + area + (fecha ? " · " + t.actualizado + " " + fecha : "")) + '</p></section>'
-        : "";
-      contenedor.className = "recomendacion";
-      contenedor.innerHTML =
-        '<button type="button" class="recomendacion-btn franja-espectro' + (abierto ? " abierta" : "") +
-        '" aria-expanded="' + abierto + '" aria-controls="recomendacion-panel">' +
-        '<span class="franja-fila franja-fila-superior"><span class="franja-pastilla franja-tend-estable">' +
-        esc(t.insuficiente) + '</span><svg class="recomendacion-chevron' + (abierto ? " abierto" : "") +
-        '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>' +
-        panelInsuficiente;
-      contenedor.querySelector(".recomendacion-btn").addEventListener("click", function (e) {
-        e.stopPropagation(); abierto = !abierto; pintar();
-      });
-      var cerrarInsuficiente = contenedor.querySelector(".recomendacion-cerrar");
-      if (cerrarInsuficiente) cerrarInsuficiente.addEventListener("click", function (e) {
-        e.stopPropagation(); abierto = false; pintar();
-      });
-      return;
-    }
+    if (!r.suficiente) { contenedor.innerHTML = ""; contenedor.className = "recomendacion"; return; }
     var ambitoNombre = zona.ambito === "euskadi" ? t.euskadi : t.espana;
     var combustibleNombre = zona.combustible === "g95" ? t.g95 : t.diesel;
     var nivelTxt = t.nivel[r.nivel] + " " + t.pctNivel(r.nivel, r.deltaPct);
