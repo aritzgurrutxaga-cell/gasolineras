@@ -22,22 +22,10 @@ import json
 import os
 import re
 import sys
+import tempfile
 from zoneinfo import ZoneInfo
 
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.ssl_ import create_urllib3_context
-
-
-class SSLAdapter(HTTPAdapter):
-    def init_poolmanager(self, *args, **kwargs):
-        context = create_urllib3_context()
-        context.check_hostname = False
-        context.set_ciphers("DEFAULT@SECLEVEL=1")
-        kwargs["ssl_context"] = context
-        return super(SSLAdapter, self).init_poolmanager(*args, **kwargs)
-
-
 URLS_OFICIALES = [
     "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/",
     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
@@ -74,9 +62,8 @@ def exigir_hoy(fecha_iso, fuente):
 
 
 def sesion():
-    s = requests.Session()
-    s.mount("https://", SSLAdapter())
-    return s
+    # Mantener la validación TLS predeterminada de Requests/certifi.
+    return requests.Session()
 
 
 def descargar_oficial():
@@ -90,13 +77,14 @@ def descargar_oficial():
             datos = payload["ListaEESSPrecio"]
             if len(datos) < 5000:
                 raise ValueError(f"Solo {len(datos)} registros, sospechoso")
-            # La API trae su propia fecha ("21/12/2026 7:10"): es la que manda.
-            fecha = datetime.datetime.now(ZONA).replace(tzinfo=None).isoformat()
+            # La fecha debe proceder de la fuente. Nunca etiquetar como actuales
+            # datos cuya fecha real no haya sido proporcionada por la API.
             m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})",
                           str(payload.get("Fecha", "")))
-            if m:
-                d, mes, a, h, mi = (int(x) for x in m.groups())
-                fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
+            if not m:
+                raise ValueError("API oficial: falta una fecha de datos válida en el payload")
+            d, mes, a, h, mi = (int(x) for x in m.groups())
+            fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
             exigir_hoy(fecha, "API oficial")
             print(f"Descarga oficial correcta. Registros: {len(datos)} (datos de {fecha})")
             return datos, fecha
@@ -254,8 +242,20 @@ def main():
     datos = [{c: g.get(c, "") for c in campos} for g in datos]
 
     payload = {"fecha_descarga": fecha, "fuente": fuente, "datos": datos}
-    with open(FICHERO_JSON, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False)
+    # Escritura atómica: el JSON anterior permanece íntegro ante interrupciones.
+    temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=".",
+                                         prefix=".precios-", suffix=".tmp",
+                                         delete=False) as f:
+            temporal = f.name
+            json.dump(payload, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporal, FICHERO_JSON)
+    finally:
+        if temporal and os.path.exists(temporal):
+            os.unlink(temporal)
     print(f"{FICHERO_JSON} actualizado correctamente desde {fuente}.")
 
 

@@ -233,9 +233,22 @@ async function obtenerRuta(origen, destino) {
   const url = "https://router.project-osrm.org/route/v1/driving/"
     + origen.lon + "," + origen.lat + ";" + destino.lon + "," + destino.lat
     + "?overview=full&geometries=geojson";
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("OSRM " + res.status);
-  const payload = await res.json();
+  // Evitar que una petición a OSRM deje la interfaz cargando indefinidamente.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  let payload;
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error("OSRM " + res.status);
+    payload = await res.json();
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      throw new Error("Tiempo de espera agotado al calcular la ruta");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!payload.routes || !payload.routes.length) throw new Error("Sin ruta");
   const ruta = payload.routes[0];
   const coords = ruta.geometry.coordinates; // [lon, lat]

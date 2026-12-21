@@ -13,6 +13,7 @@ noticias. Un noticias.json manual reciente tiene prioridad si existe.
 import json
 import statistics
 import os
+import tempfile
 import re
 import unicodedata
 import urllib.parse
@@ -104,7 +105,45 @@ def cargar_json(ruta, defecto):
 
 
 def fmt(valor):
+    """Formatea un precio o indica que no hay datos."""
+    if valor is None:
+        return "sin datos"
     return f"{valor:.3f}".replace(".", ",")
+
+
+def guardar_json_atomico(ruta, contenido, indent=None):
+    """Sustituye el JSON solo cuando el fichero temporal está completo."""
+    directorio = os.path.dirname(ruta) or "."
+    temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directorio,
+                                         prefix=".tmp-", suffix=".json", delete=False) as f:
+            temporal = f.name
+            json.dump(contenido, f, ensure_ascii=False, indent=indent)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporal, ruta)
+    finally:
+        if temporal and os.path.exists(temporal):
+            os.unlink(temporal)
+
+
+def noticia_es_reciente(fecha_texto, ahora=None):
+    """Admite ISO naive (interpretado como UTC) y fechas con zona horaria.
+    Rechaza noticias antiguas y fechas futuras.
+    """
+    try:
+        fecha = datetime.fromisoformat(str(fecha_texto))
+    except (TypeError, ValueError):
+        return False
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=timezone.utc)
+    if ahora is None:
+        ahora = datetime.now(timezone.utc)
+    elif ahora.tzinfo is None:
+        ahora = ahora.replace(tzinfo=timezone.utc)
+    edad = ahora.astimezone(timezone.utc) - fecha.astimezone(timezone.utc)
+    return timedelta(0) <= edad < timedelta(hours=48)
 
 
 def centimos(delta):
@@ -204,15 +243,16 @@ def puntos_noticias():
 
 def main():
     payload = cargar_json(PRECIOS, {})
+    if not isinstance(payload, dict):
+        raise SystemExit("precios_gasolineras.json no contiene un objeto JSON válido")
     datos = payload.get("datos", [])
-    if not datos:
+    if not isinstance(datos, list) or not datos or not all(isinstance(g, dict) for g in datos):
         raise SystemExit("precios_gasolineras.json sin datos; no se genera consejo")
 
-    hoy = date.today()
     try:
         hoy = datetime.fromisoformat(str(payload.get("fecha_descarga", ""))).date()
-    except ValueError:
-        pass
+    except (TypeError, ValueError):
+        raise SystemExit("fecha_descarga ausente o inválida; no se actualiza el histórico")
     espana = estadisticas(datos)
     euskadi = estadisticas([g for g in datos if g.get("Provincia") in PROVINCIAS_EUSKADI])
 
@@ -220,12 +260,24 @@ def main():
     historico = cargar_json(HISTORICO, [])
     if not isinstance(historico, list):
         historico = []
+    # Descarta entradas corruptas antes de ordenar.
+    historico_valido = []
+    for h in historico:
+        if not isinstance(h, dict) or not isinstance(h.get("fecha"), str):
+            continue
+        try:
+            date.fromisoformat(h["fecha"])
+        except ValueError:
+            continue
+        if not isinstance(h.get("espana"), dict):
+            continue
+        historico_valido.append(h)
+    historico = historico_valido
     entrada = {"fecha": hoy.isoformat(), "espana": espana, "euskadi": euskadi}
     historico = [h for h in historico if h.get("fecha") != entrada["fecha"]]
     historico.append(entrada)
     historico.sort(key=lambda h: h["fecha"])
-    with open(HISTORICO, "w", encoding="utf-8") as f:
-        json.dump(historico, f, ensure_ascii=False, indent=1)
+    guardar_json_atomico(HISTORICO, historico, indent=1)
 
     # Tendencia: entrada más cercana a hace 7 días (mínimo 3 días atrás).
     referencia = None
@@ -316,15 +368,18 @@ def main():
     extras_es, extras_eu, fuentes_extra = [], [], []
     noticias = cargar_json(NOTICIAS, None)
     if isinstance(noticias, dict):
-        try:
-            fecha_n = datetime.fromisoformat(str(noticias.get("fecha", "")))
-            reciente = datetime.now() - fecha_n < timedelta(hours=48)
-        except ValueError:
-            reciente = False
+        reciente = noticia_es_reciente(noticias.get("fecha", ""))
         if reciente:
-            extras_es = noticias.get("puntos", {}).get("es", [])[:1]
-            extras_eu = noticias.get("puntos", {}).get("eu", [])[:1]
-            fuentes_extra = noticias.get("fuentes", [])
+            puntos = noticias.get("puntos")
+            if isinstance(puntos, dict):
+                es_manual, eu_manual = puntos.get("es", []), puntos.get("eu", [])
+                if isinstance(es_manual, list):
+                    extras_es = [x for x in es_manual if isinstance(x, str) and x.strip()][:1]
+                if isinstance(eu_manual, list):
+                    extras_eu = [x for x in eu_manual if isinstance(x, str) and x.strip()][:1]
+            fuentes_manual = noticias.get("fuentes", [])
+            if isinstance(fuentes_manual, list):
+                fuentes_extra = [x for x in fuentes_manual if isinstance(x, str) and x.strip()]
     if not extras_es:
         extras_es, extras_eu, fuentes_extra = puntos_noticias()
     # El consejo manda: puntos base (3) + solo 1 de noticias.
@@ -334,7 +389,7 @@ def main():
     for extra in extras_eu:
         if extra not in puntos_eu:
             puntos_eu.append(extra)
-    fuentes += fuentes_extra
+    fuentes += fuentes_extra if isinstance(fuentes_extra, list) else []
 
     recomendacion = {
         "estado": estado,
@@ -344,8 +399,7 @@ def main():
         "datos": {"espana": espana, "euskadi": euskadi},
         "fuentes": fuentes,
     }
-    with open(SALIDA, "w", encoding="utf-8") as f:
-        json.dump(recomendacion, f, ensure_ascii=False, indent=1)
+    guardar_json_atomico(SALIDA, recomendacion, indent=1)
     print(f"Consejo {hoy}: {estado} (histórico: {len(historico)} días)")
 
 

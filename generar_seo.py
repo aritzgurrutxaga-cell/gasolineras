@@ -96,8 +96,9 @@ PIE = """
 def tarjeta(g, destacada=False, diesel_medio=None):
     diesel = precio(g.get("Precio Gasoleo A"))
     g95 = precio(g.get("Precio Gasolina 95 E5"))
-    lat = str(g.get("Latitud", "")).replace(",", ".")
-    lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
+    # Coordenadas proceden de una fuente externa y se insertan en un atributo HTML.
+    lat = escape(str(g.get("Latitud", "")).replace(",", "."), quote=True)
+    lon = escape(str(g.get("Longitud (WGS84)", "")).replace(",", "."), quote=True)
     badge = '<span class="badge-barata">La más barata</span>' if destacada else '<span class="badge-hueco"></span>'
     # Ahorro frente a la media, no frente a la más cara: contra el
     # máximo la cifra salía inflada.
@@ -124,17 +125,28 @@ def main():
     with open("precios_gasolineras.json", encoding="utf-8") as f:
         payload = json.load(f)
     datos = [g for g in payload.get("datos", []) if g.get("Provincia") in PROVINCIAS]
-    fecha = payload.get("fecha_descarga", "")[:10]
+    fecha_raw = payload.get("fecha_descarga", "")
     try:
-        fecha_txt = datetime.strptime(fecha, "%Y-%m-%d").strftime("%d/%m/%Y")
-    except ValueError:
-        fecha_txt = fecha
+        fecha = datetime.strptime(str(fecha_raw)[:10], "%Y-%m-%d").strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        raise SystemExit("fecha_descarga ausente o inválida; no se generan páginas SEO")
+    fecha_txt = datetime.strptime(fecha, "%Y-%m-%d").strftime("%d/%m/%Y")
 
     por_municipio = defaultdict(list)
     por_provincia = defaultdict(list)
+    registros_sin_municipio = 0
     for g in datos:
-        por_municipio[(PROVINCIAS[g["Provincia"]], g["Municipio"])].append(g)
-        por_provincia[PROVINCIAS[g["Provincia"]]].append(g)
+        provincia = g.get("Provincia")
+        municipio = str(g.get("Municipio") or "").strip()
+        if provincia not in PROVINCIAS or not municipio:
+            registros_sin_municipio += 1
+            continue
+        por_municipio[(PROVINCIAS[provincia], municipio)].append(g)
+        por_provincia[PROVINCIAS[provincia]].append(g)
+    if not por_municipio:
+        raise SystemExit("No hay registros válidos para generar páginas SEO")
+    if registros_sin_municipio:
+        print(f"Aviso: {registros_sin_municipio} registros sin provincia o municipio se excluyen del SEO")
 
     os.makedirs("precios", exist_ok=True)
     urls = ["/", "/itinerario.html", "/precios/"]

@@ -32,6 +32,7 @@
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
+      provisional: "Estimación provisional",
       barato: "barato", caro: "caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
@@ -50,7 +51,7 @@
         if (nivel === "caro") return "(+" + x + " %)";
         return "(±" + x + " %)";
       },
-      resumenInsuficiente: "Referencia actual de tu zona con los datos disponibles.",
+      resumenInsuficiente: "Estimación provisional: aún no hay suficientes días de histórico real.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -63,6 +64,7 @@
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
+      provisional: "Behin-behineko estimazioa",
       barato: "merke", caro: "garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
@@ -81,7 +83,7 @@
         if (nivel === "caro") return "(+% " + x + ")";
         return "(±% " + x + ")";
       },
-      resumenInsuficiente: "Uneko erreferentzia zure eremuan eskuragarri dauden datuekin.",
+      resumenInsuficiente: "Behin-behineko estimazioa: oraindik ez dago benetako historioko egun nahikorik.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -271,7 +273,7 @@
       var resumen, filas, pie;
       var act = actualizadoTxt(r.hoy.fecha);
       var n = r.provisional ? 7 : r.previos.length;
-      resumen = t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
+      resumen = r.provisional ? t.resumenInsuficiente : t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
       filas =
         fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
         fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + conSigno(r.delta, 3) +
@@ -299,7 +301,7 @@
     // Fila superior: solo tendencia + sparkline + chevron. La pastilla
     // de nivel (Barato/Habitual/Caro con %) se quitó el 20/12/2026 a
     // petición de Aritz; el nivel sigue en el panel desplegable.
-    var pastillas = "";
+    var pastillas = r.provisional ? '<span class="franja-pastilla franja-tend-estable">' + esc(t.provisional) + "</span>" : "";
     if (r.tendencia) {
       pastillas += '<span class="franja-pastilla franja-tend-' + r.tendencia + '">' +
         iconoSvg(r.tendencia, 12) + esc(t.tendencia[r.tendencia]) + "</span>";

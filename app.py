@@ -6,8 +6,6 @@ import datetime
 import json
 import time
 from streamlit_js_eval import get_geolocation, streamlit_js_eval
-from requests.adapters import HTTPAdapter
-from urllib3.util.ssl_ import create_urllib3_context
 import streamlit.components.v1 as components
 
 st.set_page_config(page_title="gasolina.eus", page_icon="⛽", layout="centered")
@@ -96,14 +94,6 @@ def cerrar_teclado_movil():
         """<script>const inputs = window.parent.document.querySelectorAll('input');inputs.forEach(input => input.blur());window.parent.document.body.focus();</script>""",
         height=0,
     )
-
-class SSLAdapter(HTTPAdapter):
-    def init_poolmanager(self, *args, **kwargs):
-        context = create_urllib3_context()
-        context.check_hostname = False
-        context.set_ciphers('DEFAULT@SECLEVEL=1')
-        kwargs['ssl_context'] = context
-        return super(SSLAdapter, self).init_poolmanager(*args, **kwargs)
 
 if 'lang' not in st.session_state: st.session_state.lang = "eu"
 if 'solicitar_gps' not in st.session_state: st.session_state.solicitar_gps = False
