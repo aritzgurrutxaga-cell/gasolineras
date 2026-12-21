@@ -3,7 +3,7 @@ name: Actualizar precios gasolineras
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 6,10,14,18,22 * * *"
+    - cron: "17 6-22/2 * * *"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -43,8 +43,20 @@ jobs:
       - name: Ejecutar pruebas
         run: python -m unittest discover -s tests -v
 
-      - name: Actualizar precios
-        run: python update_precios.py
+      - name: Actualizar precios (hasta 3 intentos si falla la fuente)
+        run: |
+          for intento in 1 2 3; do
+            echo "Actualización de precios: intento $intento/3"
+            if python update_precios.py; then
+              exit 0
+            fi
+            if [ "$intento" -lt 3 ]; then
+              echo "La fuente no está disponible o aún está regenerándose; reintentando en 120 segundos..."
+              sleep 120
+            fi
+          done
+          echo "No se han podido obtener datos actuales tras 3 intentos. Se conserva el JSON anterior."
+          exit 1
 
       - name: Generar páginas SEO
         run: python generar_seo.py
