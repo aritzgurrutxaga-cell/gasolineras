@@ -43,6 +43,8 @@ const { chromium } = require("playwright");
     if (!dieselCards) throw new Error("La búsqueda de Tolosa no devuelve gasolineras");
     results.push("Autocomplete y resultados de Tolosa (diésel): " + dieselCards + " tarjetas");
 
+    // Los filtros quedan plegados tras buscar; abrir el resumen antes de cambiarlos.
+    await page.locator("#barra-resumen-cerca").click();
     await page.locator("#pantalla-resultados .fuel-btn[data-fuel='G95']").click();
     await page.locator("#resultados .gasolinera-card").first().waitFor();
     const g95Cards = await page.locator("#resultados .gasolinera-card").count();
