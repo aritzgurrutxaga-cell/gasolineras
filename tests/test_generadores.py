@@ -36,6 +36,22 @@ class GeneradorSeoTests(unittest.TestCase):
 
 
 class RecomendacionTests(unittest.TestCase):
+    def test_noticia_reciente_admite_fecha_iso_sin_zona(self):
+        ahora = generar_recomendacion.datetime(2026, 12, 21, 12, tzinfo=generar_recomendacion.timezone.utc)
+        self.assertTrue(generar_recomendacion.noticia_es_reciente("2026-12-20T12:00:00", ahora))
+
+    def test_noticia_reciente_admite_fecha_con_zona(self):
+        ahora = generar_recomendacion.datetime(2026, 12, 21, 12, tzinfo=generar_recomendacion.timezone.utc)
+        self.assertTrue(generar_recomendacion.noticia_es_reciente("2026-12-21T11:00:00+01:00", ahora))
+
+    def test_noticia_futura_o_antigua_no_es_reciente(self):
+        ahora = generar_recomendacion.datetime(2026, 12, 21, 12, tzinfo=generar_recomendacion.timezone.utc)
+        self.assertFalse(generar_recomendacion.noticia_es_reciente("2026-12-22T12:00:00Z", ahora))
+        self.assertFalse(generar_recomendacion.noticia_es_reciente("2026-12-18T12:00:00Z", ahora))
+
+    def test_fecha_noticia_invalida_no_es_reciente(self):
+        self.assertFalse(generar_recomendacion.noticia_es_reciente("no-es-una-fecha"))
+
     def test_estadisticas_calcula_media_minimo_y_mediana(self):
         resultado = generar_recomendacion.estadisticas([
             {"Precio Gasoleo A": "1.500", "Precio Gasolina 95 E5": "1.600"},
