@@ -10,7 +10,7 @@ const TRAD = {
     escribe_muni: "Idatzi zure udalerria:",
     placeholder: "Bilatu...",
     btn_confirmar: "Bilatu",
-    editar: "Aldatu", cancelar: "Utzi", buscar: "Bilatu", mi_ubicacion: "Nire kokapena",
+    editar: "Aldatu", cancelar: "Utzi", buscar: "Bilatu", tu_zona: "Zure eremua",
     hasta_km: "{km} km arte", mismo_min: "Min. bera", sin_estaciones: "Estaziorik ez",
     titulo_buscar: "Bilatu",
     titulo_resultados: "{m} inguruko emaitzak",
@@ -44,7 +44,7 @@ const TRAD = {
     escribe_muni: "Escribe tu municipio:",
     placeholder: "Buscar...",
     btn_confirmar: "Buscar",
-    editar: "Editar", cancelar: "Cancelar", buscar: "Buscar", mi_ubicacion: "Mi ubicación",
+    editar: "Editar", cancelar: "Cancelar", buscar: "Buscar", tu_zona: "Tu zona",
     hasta_km: "Hasta {km} km", mismo_min: "Mismo mín.", sin_estaciones: "Sin estaciones",
     titulo_buscar: "Buscar",
     titulo_resultados: "Resultados cerca de {m}",
@@ -400,6 +400,7 @@ function sincronizarFiltrosUI() {
   document.querySelectorAll(".fuel-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.fuel === tipoCombustible);
   });
+  actualizarBtnClearMuni();
 }
 
 function textoDistanciaMin(dato) {
@@ -479,9 +480,37 @@ function etiquetaCombustibleCerca() {
   return tipoCombustible === "Diésel" ? (lang === "eu" ? "Diesel" : "Diésel") : "G95";
 }
 
+// Nombre real del pueblo/zona para la cabecera: no hay reverse-geocoder
+// en el proyecto, así que con GPS se usa el municipio de la estación
+// más cercana de los propios datos (muniRef ya lo guarda al localizar);
+// «Tu zona»/«Zure eremua» solo si aún no hay estaciones cargadas.
+function nombreZonaCerca() {
+  if (muniRef && muniRef !== "GPS") return muniRef;
+  if (estadoCerca && estadoCerca.lista20 && estadoCerca.lista20.length) {
+    const cercana = estadoCerca.lista20.reduce((a, b) =>
+      (Number.isFinite(b.distancia) && (!Number.isFinite(a.distancia) || b.distancia < a.distancia)) ? b : a);
+    if (cercana && cercana["Municipio"]) return cercana["Municipio"];
+  }
+  if (latRef != null && lonRef != null && datos.length) {
+    const muni = municipioMasCercano(latRef, lonRef);
+    if (muni) return muni;
+  }
+  return t().tu_zona;
+}
+
+function actualizarBtnClearMuni() {
+  if (btnClearMuni) btnClearMuni.classList.toggle("hidden", !inputMunicipioAjustes.value);
+}
+
 function actualizarBarraResumenCerca() {
   const texto = document.getElementById("barra-resumen-cerca-texto");
-  if (texto) texto.textContent = (origenGPS ? t().mi_ubicacion : (muniRef || "")) + " · " + etiquetaCombustibleCerca();
+  const nombreZona = nombreZonaCerca();
+  if (texto) {
+    texto.textContent = nombreZona + " · " + etiquetaCombustibleCerca();
+    texto.title = texto.textContent;
+  }
+  if (inputMunicipioAjustes) inputMunicipioAjustes.placeholder = nombreZona;
+  actualizarBtnClearMuni();
   const btnMasRuta = document.getElementById("btn-mas-ruta");
   if (btnMasRuta) {
     const p = new URLSearchParams();
@@ -495,13 +524,21 @@ function actualizarBarraResumenCerca() {
 
 function mostrarFormularioCerca(abierto) {
   formularioCercaAbierto = abierto;
+  // Con BUSCAR abierto sobre resultados, los escalones/mapa/lista se
+  // ocultan: con el teclado virtual asomaban cortados por detrás.
+  if (pantallaResultados) pantallaResultados.classList.toggle("buscando-cerca", abierto && hayResultadosCerca);
+  actualizarBtnClearMuni();
   if (bloqueFormularioCerca) bloqueFormularioCerca.classList.toggle("hidden", !abierto);
   const partida = document.getElementById("barra-partida-cerca");
   if (partida) partida.classList.toggle("hidden", abierto || !hayResultadosCerca);
   if (barraResumenCerca) barraResumenCerca.setAttribute("aria-expanded", String(abierto));
   if (btnCancelarCerca) btnCancelarCerca.classList.toggle("hidden", !(abierto && hayResultadosCerca));
   actualizarBarraResumenCerca();
-  if (mapaCerca) setTimeout(() => { mapaCerca.invalidateSize(); actualizarPastillasCerca(); }, 60);
+  if (mapaCerca) setTimeout(() => {
+    mapaCerca.invalidateSize();
+    if (!abierto && !isStationZoomed) encuadrarMapaCerca();
+    actualizarPastillasCerca();
+  }, 60);
 }
 
 function kmCarretera(g) {
@@ -1353,12 +1390,15 @@ inputMunicipio.addEventListener("input", () => {
 });
 
 inputMunicipioAjustes.addEventListener("input", () => {
+  actualizarBtnClearMuni();
   pintarSugerencias(inputMunicipioAjustes, sugerenciasMunicipioAjustes);
 });
 
 btnClearMuni.addEventListener("click", () => {
   inputMunicipioAjustes.value = "";
-  inputMunicipioAjustes.focus();
+  actualizarBtnClearMuni();
+  ocultarSugerencias();
+  inputMunicipioAjustes.focus({ preventScroll: true });
 });
 
 sugerenciasMunicipio.addEventListener("click", e => {
@@ -1411,7 +1451,7 @@ function buscarDesdeFormularioCerca() {
       lonRef = coords.lon;
     }
   } else if (!origenGPS || !muniRef) {
-    inputMunicipioAjustes.focus();
+    inputMunicipioAjustes.focus({ preventScroll: true });
     return;
   }
   ocultarSugerencias();

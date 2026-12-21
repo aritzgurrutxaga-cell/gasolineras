@@ -1507,3 +1507,33 @@ body {
 .pagina-itinerario .gasolinera-card .ahorro .ahorro-l2 {
   font-size: 0.71rem; letter-spacing: -0.01em; white-space: nowrap;
 }
+
+
+/* Pulido final móvil + nombre del pueblo 21/12/2026:
+   cabecera con municipio real (ellipsis sin aplastar chevron ni
+   + Ruta), un solo × en BUSCAR y escalones ocultos con el buscador
+   abierto para que el teclado no los recorte. */
+.barra-resumen { min-width: 0; }
+.barra-resumen-texto {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.barra-chevron, .btn-mas-ruta { flex: 0 0 auto; }
+#input-municipio-ajustes::-webkit-search-cancel-button,
+#input-municipio-ajustes::-webkit-search-decoration {
+  -webkit-appearance: none; appearance: none; display: none;
+}
+#btn-clear-muni.hidden { display: none !important; }
+#pantalla-resultados.buscando-cerca #anillos-cerca,
+#pantalla-resultados.buscando-cerca #mapa-cerca,
+#pantalla-resultados.buscando-cerca .cabecera-resultados,
+#pantalla-resultados.buscando-cerca #recomendacion,
+#pantalla-resultados.buscando-cerca #resultados { display: none !important; }
+.anillo-precio, .anillo-detalle, .gasolinera-card .ahorro {
+  font-variant-numeric: tabular-nums;
+}
+.pagina-itinerario .gasolinera-card { column-gap: 12px; align-items: stretch; }
+.pagina-itinerario .gasolinera-card > div:first-child { min-width: 0; flex: 1; }
+.pagina-itinerario .col-precio, .pagina-itinerario .btn-navegar { flex-shrink: 0; }
+.pagina-itinerario .gasolinera-card .ahorro {
+  color: #1D7A4C; line-height: 1.35; overflow-wrap: break-word;
+}
