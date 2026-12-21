@@ -132,7 +132,7 @@ def descargar_oficial():
                 print(f"Cliente {nombre}: respuesta JSON en {time.monotonic() - inicio:.2f}s; registros={len(datos)}")
                 if len(datos) < 5000:
                     raise ValueError(f"Solo {len(datos)} registros, sospechoso")
-                m = re.search(r"(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})",
+                m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})",
                               str(payload.get("Fecha", "")))
                 if not m:
                     raise ValueError("API oficial: falta una fecha de datos válida en el payload")
