@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gasolina-v33';
+const CACHE_NAME = 'gasolina-v34';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=97',
-  './app.js?v=69',
+  './styles.css?v=98',
+  './app.js?v=70',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -41,11 +41,10 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(event.request)
         .then(networkResponse => {
-          const copia = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copia));
+          if (networkResponse.ok) { const copia = networkResponse.clone(); caches.open(CACHE_NAME).then(cache => cache.put(event.request, copia)); }
           return networkResponse;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request).then(r => r || (esPagina ? caches.match('./index.html') : undefined)))
     );
     return;
   }
