@@ -124,17 +124,28 @@ def main():
     with open("precios_gasolineras.json", encoding="utf-8") as f:
         payload = json.load(f)
     datos = [g for g in payload.get("datos", []) if g.get("Provincia") in PROVINCIAS]
-    fecha = payload.get("fecha_descarga", "")[:10]
+    fecha_raw = payload.get("fecha_descarga", "")
     try:
-        fecha_txt = datetime.strptime(fecha, "%Y-%m-%d").strftime("%d/%m/%Y")
-    except ValueError:
-        fecha_txt = fecha
+        fecha = datetime.strptime(str(fecha_raw)[:10], "%Y-%m-%d").strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        raise SystemExit("fecha_descarga ausente o inválida; no se generan páginas SEO")
+    fecha_txt = datetime.strptime(fecha, "%Y-%m-%d").strftime("%d/%m/%Y")
 
     por_municipio = defaultdict(list)
     por_provincia = defaultdict(list)
+    registros_sin_municipio = 0
     for g in datos:
-        por_municipio[(PROVINCIAS[g["Provincia"]], g["Municipio"])].append(g)
-        por_provincia[PROVINCIAS[g["Provincia"]]].append(g)
+        provincia = g.get("Provincia")
+        municipio = str(g.get("Municipio") or "").strip()
+        if provincia not in PROVINCIAS or not municipio:
+            registros_sin_municipio += 1
+            continue
+        por_municipio[(PROVINCIAS[provincia], municipio)].append(g)
+        por_provincia[PROVINCIAS[provincia]].append(g)
+    if not por_municipio:
+        raise SystemExit("No hay registros válidos para generar páginas SEO")
+    if registros_sin_municipio:
+        print(f"Aviso: {registros_sin_municipio} registros sin provincia o municipio se excluyen del SEO")
 
     os.makedirs("precios", exist_ok=True)
     urls = ["/", "/itinerario.html", "/precios/"]
