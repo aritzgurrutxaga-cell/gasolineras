@@ -22,6 +22,32 @@ class ValidacionFechaTests(unittest.TestCase):
             update_precios.exigir_hoy("sin-fecha", "prueba")
 
 
+class VolumenTests(unittest.TestCase):
+    def test_acepta_reduccion_pequena(self):
+        update_precios.exigir_volumen([{}] * 900, fichero="/ruta/no/existe")
+
+    def test_rechaza_caida_superior_al_diez_por_ciento(self):
+        import json
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "precios.json")
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"datos": [{}] * 10000}, f)
+            with self.assertRaisesRegex(ValueError, "Descarga sospechosa"):
+                update_precios.exigir_volumen([{}] * 9112, fichero=ruta)
+
+    def test_acepta_volumen_dentro_del_umbral(self):
+        import json
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "precios.json")
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump({"datos": [{}] * 10000}, f)
+            update_precios.exigir_volumen([{}] * 9000, fichero=ruta)
+
+
 class NormalizacionTests(unittest.TestCase):
     def test_numero_admite_coma_decimal(self):
         self.assertEqual(update_precios._num("1,539"), 1.539)
