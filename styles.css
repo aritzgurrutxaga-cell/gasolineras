@@ -1540,3 +1540,15 @@ body {
 
 /* Indicador discreto de build (cierre producción 2026-12-21) */
 .build-version{font-size:.68rem;color:#9aa3ad;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Chip desvío Itinerario 21/12/2026: mismo destaque que minutos en coche. */
+.pagina-itinerario .meta-desvio {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #f1f5f9; border: none; border-radius: 6px;
+  padding: 2px 7px; line-height: 1.2; max-width: 100%;
+  overflow: hidden; min-width: 0; font-variant-numeric: tabular-nums;
+}
+.pagina-itinerario .meta-desvio .icono-svg { color: #334155; }
+.pagina-itinerario .meta-desvio-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pagina-itinerario .meta-desvio-valor { color: #1e293b; font-weight: 600; }
+.pagina-itinerario .meta-desvio-resto { color: #334155; font-weight: 500; }

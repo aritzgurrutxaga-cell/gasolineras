@@ -607,10 +607,14 @@ function formatoDuracion(seg) {
 // Cada tramo (pin/distancia y desvío) baja entero de línea:
 // ni el ni el separador quedan colgados al final.
 function formatearDetalleRuta(texto) {
-  return texto.split(" · ").map((parte, i) => i === 0
-    ? `<span class="nowrap con-icono meta-icono">${iconoSvg("pin", 14)}<span>${escapeHtml(parte).replace(/ /g, "\u00A0")}</span></span>`
-    : `<span class="nowrap">${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`
-  ).join("");
+  return texto.split(" · ").map((parte, i) => {
+    if (i === 0) return `<span class="nowrap con-icono meta-icono">${iconoSvg("pin", 14)}<span>${escapeHtml(parte).replace(/ /g, "\u00A0")}</span></span>`;
+    const m = parte.match(/^(.*?)(\+?\d+\smin)(.*)$/);
+    const contenido = m
+      ? `${m[1] ? `<span class="meta-desvio-resto">${escapeHtml(m[1].trim()).replace(/ /g, "\u00A0")}</span>\u00A0` : ""}<strong class="meta-desvio-valor">${escapeHtml(m[2]).replace(/ /g, "\u00A0")}</strong>${m[3] ? `\u00A0<span class="meta-desvio-resto">${escapeHtml(m[3].trim()).replace(/ /g, "\u00A0")}</span>` : ""}`
+      : `<span class="meta-desvio-resto">${escapeHtml(parte).replace(/ /g, "\u00A0")}</span>`;
+    return `<span class="nowrap con-icono meta-desvio">${iconoSvg("route", 14)}<span class="meta-desvio-texto">${contenido}</span></span>`;
+  }).join("");
 }
 
 function etiquetaCombustible() {
