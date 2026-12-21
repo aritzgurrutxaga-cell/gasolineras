@@ -50,7 +50,7 @@
         if (nivel === "caro") return "(+" + x + " %)";
         return "(±" + x + " %)";
       },
-      resumenInsuficiente: "Referencia actual de tu zona con los datos disponibles.",
+      resumenInsuficiente: "Estimación provisional: aún no hay suficientes días de histórico real.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -81,7 +81,7 @@
         if (nivel === "caro") return "(+% " + x + ")";
         return "(±% " + x + ")";
       },
-      resumenInsuficiente: "Uneko erreferentzia zure eremuan eskuragarri dauden datuekin.",
+      resumenInsuficiente: "Behin-behineko estimazioa: oraindik ez dago benetako historioko egun nahikorik.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -271,7 +271,7 @@
       var resumen, filas, pie;
       var act = actualizadoTxt(r.hoy.fecha);
       var n = r.provisional ? 7 : r.previos.length;
-      resumen = t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
+      resumen = r.provisional ? t.resumenInsuficiente : t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
       filas =
         fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
         fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + conSigno(r.delta, 3) +
