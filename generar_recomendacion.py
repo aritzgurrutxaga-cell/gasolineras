@@ -243,6 +243,8 @@ def puntos_noticias():
 
 def main():
     payload = cargar_json(PRECIOS, {})
+    if not isinstance(payload, dict):
+        raise SystemExit("precios_gasolineras.json no contiene un objeto JSON válido")
     datos = payload.get("datos", [])
     if not isinstance(datos, list) or not datos or not all(isinstance(g, dict) for g in datos):
         raise SystemExit("precios_gasolineras.json sin datos; no se genera consejo")
@@ -258,8 +260,21 @@ def main():
     historico = cargar_json(HISTORICO, [])
     if not isinstance(historico, list):
         historico = []
+    # Descarta entradas corruptas antes de ordenar.
+    historico_valido = []
+    for h in historico:
+        if not isinstance(h, dict) or not isinstance(h.get("fecha"), str):
+            continue
+        try:
+            date.fromisoformat(h["fecha"])
+        except ValueError:
+            continue
+        if not isinstance(h.get("espana"), dict):
+            continue
+        historico_valido.append(h)
+    historico = historico_valido
     entrada = {"fecha": hoy.isoformat(), "espana": espana, "euskadi": euskadi}
-    historico = [h for h in historico if isinstance(h, dict) and h.get("fecha") != entrada["fecha"]]
+    historico = [h for h in historico if h.get("fecha") != entrada["fecha"]]
     historico.append(entrada)
     historico.sort(key=lambda h: h["fecha"])
     guardar_json_atomico(HISTORICO, historico, indent=1)
