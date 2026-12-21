@@ -23,6 +23,10 @@ import os
 import re
 import sys
 import tempfile
+import time
+import socket
+import ssl
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import requests
@@ -71,12 +75,40 @@ def sesion():
     return requests.Session()
 
 
+
+def diagnosticar_red(url):
+    destino = urlparse(url)
+    host, puerto = destino.hostname, destino.port or 443
+    print(f"Diagnóstico de red {host}:{puerto}")
+    try:
+        inicio = time.monotonic()
+        direcciones = socket.getaddrinfo(host, puerto, type=socket.SOCK_STREAM)
+        ips = sorted({x[4][0] for x in direcciones})
+        print(f"  DNS OK en {time.monotonic() - inicio:.2f}s; IP: {', '.join(ips)}")
+    except Exception as e:
+        print(f"  DNS ERROR ({type(e).__name__}): {e}")
+        return
+    try:
+        inicio = time.monotonic()
+        conexion = socket.create_connection((host, puerto), timeout=8)
+        print(f"  TCP OK en {time.monotonic() - inicio:.2f}s; IP remota: {conexion.getpeername()[0]}")
+        try:
+            inicio = time.monotonic()
+            with ssl.create_default_context().wrap_socket(conexion, server_hostname=host) as tls:
+                print(f"  TLS OK en {time.monotonic() - inicio:.2f}s; versión: {tls.version()}")
+        except Exception as e:
+            print(f"  TLS ERROR ({type(e).__name__}): {e}")
+            conexion.close()
+    except Exception as e:
+        print(f"  TCP ERROR ({type(e).__name__}): {e}")
+
 def descargar_oficial():
     ultimo_error = None
     for url in URLS_OFICIALES:
         try:
             print(f"Descargando de la API oficial ({url.split('/')[2]})...")
-            r = sesion().get(url, timeout=30, headers=HEADERS)
+            r = sesion().get(url, timeout=(12, 30), headers=HEADERS)
+            print(f"HTTP {r.status_code}; {len(r.content)} bytes; tipo={r.headers.get('Content-Type')!r}; URL final={r.url}")
             r.raise_for_status()
             payload = r.json()
             datos = payload["ListaEESSPrecio"]
@@ -95,7 +127,8 @@ def descargar_oficial():
             return datos, fecha
         except Exception as e:
             ultimo_error = e
-            print(f"Error: {e}")
+            print(f"Error API ({type(e).__name__}): {e}")
+            diagnosticar_red(url)
     raise ultimo_error
 
 
@@ -149,7 +182,9 @@ def descargar_xls_geoportal():
         print(f"Descargando XLS desde {url}...")
         for intento in range(1, 4):
             try:
-                r = requests.get(url, timeout=90, headers=HEADERS)
+                r = requests.get(url, timeout=(12, 45), headers=HEADERS)
+                print(f"Respuesta XLS HTTP {r.status_code}; {len(r.content)} bytes; tipo={r.headers.get('Content-Type')!r}; longitud={r.headers.get('Content-Length')!r}; last-modified={r.headers.get('Last-Modified')!r}; etag={r.headers.get('ETag')!r}; age={r.headers.get('Age')!r}; URL final={r.url}")
+                print(f"Primeros 48 bytes hex: {r.content[:48].hex()}")
                 r.raise_for_status()
                 libro = xlrd.open_workbook(file_contents=r.content)
                 resumen = ", ".join(
