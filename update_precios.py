@@ -25,19 +25,6 @@ import sys
 from zoneinfo import ZoneInfo
 
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.ssl_ import create_urllib3_context
-
-
-class SSLAdapter(HTTPAdapter):
-    def init_poolmanager(self, *args, **kwargs):
-        context = create_urllib3_context()
-        context.check_hostname = False
-        context.set_ciphers("DEFAULT@SECLEVEL=1")
-        kwargs["ssl_context"] = context
-        return super(SSLAdapter, self).init_poolmanager(*args, **kwargs)
-
-
 URLS_OFICIALES = [
     "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/",
     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
@@ -74,9 +61,8 @@ def exigir_hoy(fecha_iso, fuente):
 
 
 def sesion():
-    s = requests.Session()
-    s.mount("https://", SSLAdapter())
-    return s
+    # Mantener la validación TLS predeterminada de Requests/certifi.
+    return requests.Session()
 
 
 def descargar_oficial():
@@ -90,13 +76,14 @@ def descargar_oficial():
             datos = payload["ListaEESSPrecio"]
             if len(datos) < 5000:
                 raise ValueError(f"Solo {len(datos)} registros, sospechoso")
-            # La API trae su propia fecha ("21/12/2026 7:10"): es la que manda.
-            fecha = datetime.datetime.now(ZONA).replace(tzinfo=None).isoformat()
+            # La fecha debe proceder de la fuente. Nunca etiquetar como actuales
+            # datos cuya fecha real no haya sido proporcionada por la API.
             m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})",
                           str(payload.get("Fecha", "")))
-            if m:
-                d, mes, a, h, mi = (int(x) for x in m.groups())
-                fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
+            if not m:
+                raise ValueError("API oficial: falta una fecha de datos válida en el payload")
+            d, mes, a, h, mi = (int(x) for x in m.groups())
+            fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
             exigir_hoy(fecha, "API oficial")
             print(f"Descarga oficial correcta. Registros: {len(datos)} (datos de {fecha})")
             return datos, fecha
