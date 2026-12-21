@@ -1,26 +1,5 @@
-// Mini franja visual sobre la 1.ª tarjeta de Cerca de mí:
-// pastilla de tendencia 7 días + pastilla de nivel con % real frente
-// a la media histórica + sparkline 7 días, barra de espectro
-// barato–caro con marcador de hoy y estela de movimiento, y panel
-// desplegable anclado con los datos reales.
-//
-// Histórico persistente en el repo (historico_precios.json, generado
-// por generar_recomendacion.py en el workflow de precios): snapshot
-// idempotente por día con medias/mínimos diésel/G95 de España y
-// Euskadi. Serie real desde el 15/12/2026 (la entrada del 08/12 es
-// estimada y se excluye); sigue acumulándose sin reiniciar.
-//
-// Media de hoy frente a media de las medias diarias anteriores
-// (ventana hasta 30 días), mismo combustible y ámbito agregado
-// (Euskadi si la zona está en Bizkaia/Gipuzkoa/Araba; si no, España).
-// Tendencia: media de hoy frente al snapshot de hace 7 días (o el
-// día real más cercano entre 5 y 8 días atrás), mismo ámbito y
-// combustible. Con menos de 7 días anteriores comparables se
-// muestra un dato provisional estándar pedido por Aritz el
-// 20/12/2026 (Bajando, Barato −2,0 %, tendencia 7 días −1,2 % y
-// sparkline descendente anclada a la media real de hoy), señalado
-// Al alcanzar 7 días previos pasa
-// automáticamente al cálculo real, sin tocar código.
+// Franja de histórico real: no se muestran niveles, tendencias ni curvas
+// hasta disponer de al menos siete días previos comparables.
 (function () {
   var contenedor = document.getElementById("recomendacion");
   if (!contenedor) return;
@@ -32,7 +11,7 @@
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
-      provisional: "Estimación provisional",
+      insuficiente: "Histórico insuficiente",
       barato: "barato", caro: "caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
@@ -51,7 +30,7 @@
         if (nivel === "caro") return "(+" + x + " %)";
         return "(±" + x + " %)";
       },
-      resumenInsuficiente: "Estimación provisional: aún no hay suficientes días de histórico real.",
+      resumenInsuficiente: "Aún no hay siete días previos de datos reales para comparar. No se calcula una tendencia ni un nivel de precio.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -64,7 +43,7 @@
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
-      provisional: "Behin-behineko estimazioa",
+      insuficiente: "Historia nahikorik ez",
       barato: "merke", caro: "garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
@@ -83,7 +62,7 @@
         if (nivel === "caro") return "(+% " + x + ")";
         return "(±% " + x + ")";
       },
-      resumenInsuficiente: "Behin-behineko estimazioa: oraindik ez dago benetako historioko egun nahikorik.",
+      resumenInsuficiente: "Oraindik ez dago zazpi eguneko benetako daturik alderatzeko. Ez da prezio-mailarik edo joerarik kalkulatzen.",
       resumen: function (pct, n, tendTxt) {
         var x = Math.abs(pct).toFixed(1).replace(".", ",") + " %";
         var base;
@@ -178,34 +157,11 @@
       return new Date(d.fecha + "T00:00:00Z").getTime() >= limite;
     }).slice(-30);
     var r = { hoy: hoy, previos: previos, totalDias: s.length, suficiente: previos.length >= 7,
-      provisional: previos.length < 7,
+      provisional: false,
       nivel: "habitual", mediaHistorica: null, delta: null, deltaPct: null,
       rangoMin: null, rangoMax: null, pos: 50,
       hace7: null, delta7: null, delta7Pct: null, tendencia: null, pos7: null,
       spark: [] };
-    if (r.provisional) {
-      // Dato provisional estándar (pedido el 20/12/2026) hasta reunir
-      // 7 días previos reales: nivel −2,0 % y tendencia −1,2 %,
-      // derivados de la media real de hoy para que las cifras del
-      // panel cuadren entre sí. Se sustituye solo por el real.
-      r.deltaPct = -2.0;
-      r.mediaHistorica = hoy.media / (1 + r.deltaPct / 100);
-      r.delta = hoy.media - r.mediaHistorica;
-      r.nivel = "barato";
-      r.pos = posDe(r.deltaPct);
-      r.delta7Pct = -1.2;
-      var mediaHace7 = hoy.media / (1 + r.delta7Pct / 100);
-      r.hace7 = { fecha: null, media: mediaHace7, minimo: null, maximo: null };
-      r.delta7 = hoy.media - mediaHace7;
-      r.tendencia = "baja";
-      r.pos7 = posDe(((mediaHace7 - r.mediaHistorica) / r.mediaHistorica) * 100);
-      var factores = [1.012, 1.010, 1.011, 1.007, 1.005, 1.002, 1.000];
-      r.spark = factores.map(function (f) { return { fecha: null, media: hoy.media * f }; });
-      var mediasProv = r.spark.map(function (d) { return d.media; });
-      r.rangoMin = Math.min.apply(null, mediasProv);
-      r.rangoMax = Math.max.apply(null, mediasProv);
-      return r;
-    }
     var medias = previos.map(function (d) { return d.media; });
     r.mediaHistorica = medias.reduce(function (a, b) { return a + b; }, 0) / medias.length;
     r.delta = hoy.media - r.mediaHistorica;
@@ -265,6 +221,36 @@
     if (!r) { contenedor.innerHTML = ""; return; }
     var lang = idioma();
     var t = TEXTOS[lang];
+    if (!r.suficiente) {
+      var area = zona.ambito === "euskadi" ? t.euskadi : t.espana;
+      var fuel = zona.combustible === "g95" ? t.g95 : t.diesel;
+      var fecha = actualizadoTxt(r.hoy.fecha);
+      var detalle = t.resumenInsuficiente;
+      var panelInsuficiente = abierto
+        ? '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(t.insuficiente) + '">' +
+          '<div class="recomendacion-panel-cabecera"><strong>' + esc(t.insuficiente) + '</strong>' +
+          '<button type="button" class="recomendacion-cerrar" aria-label="' + esc(t.cerrar) + '">×</button></div>' +
+          '<p class="recomendacion-explicacion">' + esc(detalle) + '</p>' +
+          '<dl class="recomendacion-datos">' + fila(t.mediaHoy + " · " + fuel, precio(r.hoy.media)) + '</dl>' +
+          '<p class="recomendacion-nota">' + esc(t.ambitoPie + ": " + area + (fecha ? " · " + t.actualizado + " " + fecha : "")) + '</p></section>'
+        : "";
+      contenedor.className = "recomendacion";
+      contenedor.innerHTML =
+        '<button type="button" class="recomendacion-btn franja-espectro' + (abierto ? " abierta" : "") +
+        '" aria-expanded="' + abierto + '" aria-controls="recomendacion-panel">' +
+        '<span class="franja-fila franja-fila-superior"><span class="franja-pastilla franja-tend-estable">' +
+        esc(t.insuficiente) + '</span><svg class="recomendacion-chevron' + (abierto ? " abierto" : "") +
+        '" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>' +
+        panelInsuficiente;
+      contenedor.querySelector(".recomendacion-btn").addEventListener("click", function (e) {
+        e.stopPropagation(); abierto = !abierto; pintar();
+      });
+      var cerrarInsuficiente = contenedor.querySelector(".recomendacion-cerrar");
+      if (cerrarInsuficiente) cerrarInsuficiente.addEventListener("click", function (e) {
+        e.stopPropagation(); abierto = false; pintar();
+      });
+      return;
+    }
     var ambitoNombre = zona.ambito === "euskadi" ? t.euskadi : t.espana;
     var combustibleNombre = zona.combustible === "g95" ? t.g95 : t.diesel;
     var nivelTxt = t.nivel[r.nivel] + " " + t.pctNivel(r.nivel, r.deltaPct);
@@ -272,8 +258,8 @@
     if (abierto) {
       var resumen, filas, pie;
       var act = actualizadoTxt(r.hoy.fecha);
-      var n = r.provisional ? 7 : r.previos.length;
-      resumen = r.provisional ? t.resumenInsuficiente : t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
+      var n = r.previos.length;
+      resumen = t.resumen(r.deltaPct, n, r.tendencia ? t.tendResumen[r.tendencia] : null);
       filas =
         fila(t.mediaHoy + " · " + combustibleNombre, precio(r.hoy.media)) +
         fila(t.mediaUltimos(n), precio(r.mediaHistorica) + " (" + conSigno(r.delta, 3) +
@@ -285,10 +271,7 @@
           "recomendacion-fila-tend-" + r.tendencia);
       }
       filas += fila(t.rangoDias(n), precioSinL(r.rangoMin) + " – " + precio(r.rangoMax));
-      pie = t.ambitoPie + ": " + ambitoNombre +
-        (r.provisional && r.totalDias >= 1
-          ? " · " + r.totalDias + " " + (r.totalDias === 1 ? t.dia : t.dias) : "") +
-        (act ? " · " + t.actualizado + " " + act : "");
+      pie = t.ambitoPie + ": " + ambitoNombre + (act ? " · " + t.actualizado + " " + act : "");
       panel =
         '<section class="recomendacion-panel" id="recomendacion-panel" aria-label="' + esc(nivelTxt) + '">' +
         '<div class="recomendacion-panel-cabecera"><strong>' + esc(nivelTxt) + "</strong>" +
@@ -301,7 +284,7 @@
     // Fila superior: solo tendencia + sparkline + chevron. La pastilla
     // de nivel (Barato/Habitual/Caro con %) se quitó el 20/12/2026 a
     // petición de Aritz; el nivel sigue en el panel desplegable.
-    var pastillas = r.provisional ? '<span class="franja-pastilla franja-tend-estable">' + esc(t.provisional) + "</span>" : "";
+    var pastillas = "";
     if (r.tendencia) {
       pastillas += '<span class="franja-pastilla franja-tend-' + r.tendencia + '">' +
         iconoSvg(r.tendencia, 12) + esc(t.tendencia[r.tendencia]) + "</span>";
