@@ -32,6 +32,7 @@
   var TEXTOS = {
     es: {
       cerrar: "Cerrar detalle del precio",
+      provisional: "Estimación provisional",
       barato: "barato", caro: "caro",
       diesel: "Diésel", g95: "Gasolina 95",
       espana: "España", euskadi: "Euskadi",
@@ -63,6 +64,7 @@
     },
     eu: {
       cerrar: "Itxi prezioaren xehetasuna",
+      provisional: "Behin-behineko estimazioa",
       barato: "merke", caro: "garesti",
       diesel: "Diesel", g95: "95 gasolina",
       espana: "Espainia", euskadi: "Euskadi",
@@ -299,7 +301,7 @@
     // Fila superior: solo tendencia + sparkline + chevron. La pastilla
     // de nivel (Barato/Habitual/Caro con %) se quitó el 20/12/2026 a
     // petición de Aritz; el nivel sigue en el panel desplegable.
-    var pastillas = "";
+    var pastillas = r.provisional ? '<span class="franja-pastilla franja-tend-estable">' + esc(t.provisional) + "</span>" : "";
     if (r.tendencia) {
       pastillas += '<span class="franja-pastilla franja-tend-' + r.tendencia + '">' +
         iconoSvg(r.tendencia, 12) + esc(t.tendencia[r.tendencia]) + "</span>";
