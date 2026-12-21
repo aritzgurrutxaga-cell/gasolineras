@@ -52,19 +52,3 @@ jobs:
             sleep 1
           done
           node tests/e2e-smoke.cjs
-
-      - name: Instalar Chromium y Playwright
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-
-      - name: Ejecutar pruebas funcionales en navegador
-        run: |
-          python -m http.server 8000 --bind 127.0.0.1 > /tmp/gasolineras-http.log 2>&1 &
-          SERVER_PID=$!
-          trap "kill $SERVER_PID" EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/ > /dev/null; then break; fi
-            sleep 1
-          done
-          node tests/e2e-smoke.cjs
