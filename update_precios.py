@@ -140,7 +140,9 @@ def descargar_xls_geoportal():
     for intento in range(1, 6):
         r = requests.get(URL_XLS_GEOPORTAL, timeout=90, headers=HEADERS)
         r.raise_for_status()
-        hoja = xlrd.open_workbook(file_contents=r.content).sheet_by_index(0)
+        libro = xlrd.open_workbook(file_contents=r.content)
+        print(f"XLS descargado: {len(r.content)} bytes; hojas: " + ", ".join(f"{s.name} ({s.nrows}x{s.ncols})" for s in libro.sheets()))
+        hoja = libro.sheet_by_index(0)
         if hoja.nrows > 5000:
             break
         print(f"XLS Geoportal incompleto ({hoja.nrows} filas), "
