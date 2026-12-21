@@ -1,8 +1,16 @@
+function escaparHtml(valor) {
+    return String(valor == null ? "" : valor)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 async function cargarPrecios() {
     const contenedor = document.getElementById('contenedor-gasolineras');
     
     try {
         const response = await fetch(`./precios_gasolineras.json?t=${Date.now()}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         const provinciasInteres = ["GIPUZKOA", "ÁLAVA", "NAVARRA", "BIZKAIA"];
         
@@ -43,9 +51,9 @@ async function cargarPrecios() {
             Object.values(combustibles).forEach(g => {
                 html += `<div class="estacion-card" style="border:1px solid #007bff; margin:10px 0; padding:15px; border-radius:8px;">
                             <h3 style="margin-top:0;">${g.nombreCombustible}: ${g.precioNum.toFixed(3)}€</h3>
-                            <p><strong>Rótulo:</strong> ${g.Rótulo}<br>
-                            <strong>Localidad:</strong> ${g.Localidad}<br>
-                            <strong>Dirección:</strong> ${g.Dirección}</p>
+                            <p><strong>Rótulo:</strong> ${escaparHtml(g.Rótulo)}<br>
+                            <strong>Localidad:</strong> ${escaparHtml(g.Localidad || g.Municipio)}<br>
+                            <strong>Dirección:</strong> ${escaparHtml(g.Dirección)}</p>
                         </div>`;
             });
             html += `</section>`;
@@ -54,7 +62,7 @@ async function cargarPrecios() {
         contenedor.innerHTML = html;
 
     } catch (error) {
-        contenedor.innerHTML = `<p style="color:red;">Error al procesar: ${error.message}</p>`;
+        contenedor.innerHTML = `<p style="color:red;">Error al procesar: ${escaparHtml(error.message)}</p>`;
     }
 }
 
