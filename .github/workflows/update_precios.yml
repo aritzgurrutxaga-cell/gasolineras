@@ -46,6 +46,9 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Actualizar precios (hasta 3 intentos si falla la fuente)
+        env:
+          GASOLINERAS_PROXY_URL: ${{ secrets.GASOLINERAS_PROXY_URL }}
+          GASOLINERAS_PROXY_TOKEN: ${{ secrets.GASOLINERAS_PROXY_TOKEN }}
         run: |
           for intento in 1 2 3; do
             echo "Actualización de precios: intento $intento/3"
