@@ -350,6 +350,57 @@ def exigir_volumen(datos, fichero=FICHERO_JSON, minimo_relativo=0.90):
         )
 
 
+def comparar_catalogo_incremental(datos_nuevos, fichero=FICHERO_JSON):
+    """Compara el catálogo completo recibido con el último válido por IDEESS.
+
+    La fuente sigue siendo un snapshot completo: se usa para detectar altas,
+    cambios y bajas. Solo se consideran modificados los registros cuyo
+    contenido realmente ha cambiado; no se inventan altas ni se mezclan
+    estaciones por coordenadas.
+    """
+    if not os.path.exists(fichero):
+        return datos_nuevos, {
+            "nuevas": len(datos_nuevos), "modificadas": 0,
+            "sin_cambios": 0, "bajas": 0,
+        }
+
+    with open(fichero, encoding="utf-8") as f:
+        anteriores = json.load(f).get("datos", [])
+
+    def indexar(registros, origen):
+        indice = {}
+        for registro in registros:
+            ideess = str(registro.get("IDEESS", "")).strip()
+            if not ideess:
+                raise ValueError(f"{origen}: estación sin IDEESS; se cancela la comparación")
+            if ideess in indice:
+                raise ValueError(f"{origen}: IDEESS duplicado {ideess}; se cancela la comparación")
+            indice[ideess] = registro
+        return indice
+
+    previos = indexar(anteriores, "Catálogo anterior")
+    actuales = indexar(datos_nuevos, "Catálogo nuevo")
+
+    nuevas = sum(i not in previos for i in actuales)
+    modificadas = sum(
+        i in previos and actuales[i] != previos[i] for i in actuales
+    )
+    sin_cambios = sum(
+        i in previos and actuales[i] == previos[i] for i in actuales
+    )
+    bajas = sum(i not in actuales for i in previos)
+
+    print(
+        "Comparación incremental por IDEESS: "
+        f"{nuevas} nuevas, {modificadas} modificadas, "
+        f"{sin_cambios} sin cambios, {bajas} ausentes."
+    )
+    return datos_nuevos, {
+        "nuevas": nuevas, "modificadas": modificadas,
+        "sin_cambios": sin_cambios, "bajas": bajas,
+    }
+
+
 def main():
     errores = []
     for fuente, descargar in FUENTES:
@@ -366,6 +417,7 @@ def main():
             "Sin datos de hoy en ninguna fuente. " + " | ".join(errores))
 
     exigir_volumen(datos)
+    datos, cambios = comparar_catalogo_incremental(datos)
 
     # Solo los campos que usa la web: el JSON pasa de ~13 MB a ~2 MB
     campos = [
