@@ -303,6 +303,7 @@ let marcadoresRuta = [];
 let selectedStationId = null;
 let isStationZoomed = false;
 let btnVerRuta = null;
+let microBarraRuta = null;
 let limitesRutaCompleta = null;
 let circuloSeleccionRuta = null;
 
@@ -460,6 +461,45 @@ function asegurarBotonVerRuta() {
   mapa.getContainer().appendChild(btnVerRuta);
   actualizarBotonVerRuta();
 }
+
+// Micro-barra de selección dentro del mapa (Modo A, sin popup):
+// nombre, precio, km de ruta/desvío y botón explícito Navegar/
+// Nabigatu. Visible mientras haya estación seleccionada; se
+// mantiene al volver con Ver ruta o cambiar de escalón si la
+// estación sigue en el margen, y se oculta al deseleccionar o si
+// sale del filtro. Va sobre la atribución (bottom 26px) para no
+// tapar los créditos Leaflet/OpenStreetMap.
+function actualizarMicroBarraRuta() {
+  if (!microBarraRuta) return;
+  const m = marcadoresRuta.find(x => x.id === selectedStationId);
+  if (!m) { microBarraRuta.classList.add("hidden"); microBarraRuta.innerHTML = ""; return; }
+  const desvio = m.desvioMin === 0
+    ? (lang === "eu" ? "desbideratzerik gabe" : "sin desvío")
+    : (lang === "eu" ? "+" + m.desvioMin + " min-ko desbideratzea" : "desvío +" + m.desvioMin + " min");
+  microBarraRuta.innerHTML =
+    '<div class="micro-barra-info"><div class="micro-barra-nombre">' + escapeHtml(m.nombre) +
+    (m.municipio ? ' <span class="micro-barra-municipio">· ' + escapeHtml(m.municipio) + '</span>' : '') +
+    '</div><div class="micro-barra-detalle"><strong>' + escapeHtml(m.precioL) + '</strong> · km ' +
+    Math.round(m.kmEnRuta) + ' · ' + escapeHtml(desvio) + '</div></div>' +
+    '<a class="micro-barra-navegar" href="' + m.mapsUrl + '" target="_blank" rel="noopener noreferrer">' +
+    iconoSvg("pin", 14) + '<span>' + escapeHtml(t().navegar) + '</span></a>';
+  microBarraRuta.classList.remove("hidden");
+}
+function asegurarMicroBarraRuta() {
+  if (!mapa) return;
+  if (microBarraRuta && microBarraRuta.isConnected) { actualizarMicroBarraRuta(); return; }
+  microBarraRuta = document.createElement("div");
+  microBarraRuta.className = "micro-barra-seleccion hidden";
+  microBarraRuta.setAttribute("aria-live", "polite");
+  microBarraRuta.addEventListener("click", e => e.stopPropagation());
+  microBarraRuta.addEventListener("dblclick", e => e.stopPropagation());
+  if (typeof L !== "undefined" && L.DomEvent) {
+    L.DomEvent.disableClickPropagation(microBarraRuta);
+    L.DomEvent.disableScrollPropagation(microBarraRuta);
+  }
+  mapa.getContainer().appendChild(microBarraRuta);
+  actualizarMicroBarraRuta();
+}
 function zoomCercanoEstacionRuta(m) {
   if (!m || !mapa) return;
   isStationZoomed = true;
@@ -477,11 +517,15 @@ function seleccionarEstacionRuta(id, origen) {
   if (origen === "mapa" && selectedStationId === id && !isStationZoomed) {
     const m0 = marcadoresRuta.find(x => x.id === id);
     if (m0) zoomCercanoEstacionRuta(m0);
+    asegurarMicroBarraRuta();
     return;
   }
+  // Segundo clic en la misma estación: deselecciona (o recentra
+  // arriba), nunca navega. Navegar es solo el botón explícito.
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasRuta();
   actualizarPastillasMapa();
+  asegurarMicroBarraRuta();
   if (!selectedStationId) return;
   const m = marcadoresRuta.find(x => x.id === selectedStationId);
   if (origen === "tarjeta") {
@@ -545,7 +589,11 @@ function pintarMapa(lista, precioMin, colPrecio) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
       .on("click", () => seleccionarEstacionRuta(id, "mapa"));
-    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
+    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto",
+      nombre: g["Rótulo"] || "", municipio: g["Municipio"] || "",
+      precioL: Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L" : "—",
+      kmEnRuta: g.kmEnRuta, desvioMin: g.desvioMin,
+      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}` };
   });
 
   circuloSeleccionRuta = L.circleMarker([inicio.lat, inicio.lon], {
@@ -554,8 +602,10 @@ function pintarMapa(lista, precioMin, colPrecio) {
   }).addTo(capaRuta);
   limitesRutaCompleta = linea.getBounds();
   asegurarBotonVerRuta();
+  asegurarMicroBarraRuta();
   if (!isStationZoomed) mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58] });
   actualizarPastillasMapa();
+  actualizarMicroBarraRuta();
   setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 50);
 }
 
@@ -791,6 +841,7 @@ async function pintarResultadosRuta(colapsar, resetMargen) {
 
 async function buscarRuta() {
   isStationZoomed = false; actualizarBotonVerRuta();
+  if (microBarraRuta) microBarraRuta.classList.add("hidden");
   const muniOrigen = buscarMunicipioValido(inputOrigen.value);
   const muniDestino = buscarMunicipioValido(inputDestino.value);
 

@@ -110,6 +110,7 @@ let marcadoresCerca = [];
 let selectedStationId = null;
 let isStationZoomed = false;
 let btnVerZona = null;
+let microBarraCerca = null;
 let circuloSeleccionCerca = null;
 let etiquetasAnillo = [];
 // Minutos y km por carretera ya calculados con OSRM, por referencia y gasolinera
@@ -732,6 +733,43 @@ function asegurarBotonVerZona() {
   mapaCerca.getContainer().appendChild(btnVerZona);
   actualizarBotonVerZona();
 }
+
+// Micro-barra de selección dentro del mapa (Modo A, sin popup):
+// nombre, precio, distancia/tiempo y botón explícito Navegar/
+// Nabigatu. Visible mientras haya estación seleccionada; se
+// mantiene al volver con Ver zona o cambiar de escalón si la
+// estación sigue en la lista, y se oculta al deseleccionar o si
+// sale del filtro. Va sobre la atribución (bottom 26px) para no
+// tapar los créditos Leaflet/OpenStreetMap.
+function actualizarMicroBarraCerca() {
+  if (!microBarraCerca) return;
+  const m = marcadoresCerca.find(x => x.id === selectedStationId);
+  if (!m) { microBarraCerca.classList.add("hidden"); microBarraCerca.innerHTML = ""; return; }
+  microBarraCerca.innerHTML =
+    '<div class="micro-barra-info"><div class="micro-barra-nombre">' + escapeHtml(m.nombre) +
+    (m.municipio ? ' <span class="micro-barra-municipio">· ' + escapeHtml(m.municipio) + '</span>' : '') +
+    '</div><div class="micro-barra-detalle"><strong>' + escapeHtml(m.precioL) + '</strong>' +
+    (m.detalle ? ' · ' + escapeHtml(m.detalle) : '') + '</div></div>' +
+    '<a class="micro-barra-navegar" href="' + m.mapsUrl + '" target="_blank" rel="noopener noreferrer">' +
+    iconoSvg("pin", 14) + '<span>' + escapeHtml(t().navegar) + '</span></a>';
+  microBarraCerca.classList.remove("hidden");
+}
+function asegurarMicroBarraCerca() {
+  if (!mapaCerca) return;
+  if (microBarraCerca && microBarraCerca.isConnected) { actualizarMicroBarraCerca(); return; }
+  microBarraCerca = document.createElement("div");
+  microBarraCerca.className = "micro-barra-seleccion hidden";
+  microBarraCerca.setAttribute("aria-live", "polite");
+  // Tocar la barra o Navegar no debe llegar al mapa ni deseleccionar.
+  microBarraCerca.addEventListener("click", e => e.stopPropagation());
+  microBarraCerca.addEventListener("dblclick", e => e.stopPropagation());
+  if (typeof L !== "undefined" && L.DomEvent) {
+    L.DomEvent.disableClickPropagation(microBarraCerca);
+    L.DomEvent.disableScrollPropagation(microBarraCerca);
+  }
+  mapaCerca.getContainer().appendChild(microBarraCerca);
+  actualizarMicroBarraCerca();
+}
 // Zoom cercano reutilizable (~1 km) al seleccionar desde el mapa.
 function zoomCercanoEstacionCerca(m) {
   if (!m || !mapaCerca) return;
@@ -750,11 +788,15 @@ function seleccionarEstacionCerca(id, origen) {
   if (origen === "mapa" && selectedStationId === id && !isStationZoomed) {
     const m0 = marcadoresCerca.find(x => x.id === id);
     if (m0) zoomCercanoEstacionCerca(m0);
+    asegurarMicroBarraCerca();
     return;
   }
+  // Segundo clic en la misma estación: deselecciona (o recentra
+  // arriba), nunca navega. Navegar es solo el botón explícito.
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasCerca();
   actualizarPastillasCerca();
+  asegurarMicroBarraCerca();
   if (!selectedStationId) return;
   const m = marcadoresCerca.find(x => x.id === selectedStationId);
   if (origen === "tarjeta" && mapaCercaEl) {
@@ -867,6 +909,7 @@ function pintarMapaCerca(lista) {
     mapaCerca.on("zoomend moveend", actualizarPastillasCerca);
   }
   asegurarBotonVerZona();
+  asegurarMicroBarraCerca();
   // Vista válida antes de pintar capas; si hay zoom cercano a una
   // estación, el repintado no debe reencuadrar el anillo encima.
   if (!isStationZoomed) encuadrarMapaCerca();
@@ -914,7 +957,12 @@ function pintarMapaCerca(lista) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaCerca)
       .on("click", () => seleccionarEstacionCerca(id, "mapa"));
-    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5 };
+    const minCoche = g.carretera ? Math.max(1, Math.round(g.carretera.seg / 60)) : null;
+    return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5,
+      nombre: g["Rótulo"] || "", municipio: g["Municipio"] || "",
+      precioL: Number.isFinite(g[colPrecio]) ? g[colPrecio].toFixed(3).replace(".", ",") + "\u00A0€/L" : "—",
+      detalle: kmCarretera(g).toFixed(1).replace(".", ",") + " km" + (minCoche !== null ? " · " + minCoche + " min" : ""),
+      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}` };
   });
 
   circuloSeleccionCerca = L.circleMarker([latRef, lonRef], {
@@ -923,6 +971,7 @@ function pintarMapaCerca(lista) {
   }).addTo(capaCerca);
   if (!isStationZoomed) encuadrarMapaCerca();
   actualizarPastillasCerca();
+  actualizarMicroBarraCerca();
   [50, 300, 800].forEach(ms => setTimeout(() => {
     try {
       if (ms === 300 && !isStationZoomed) encuadrarMapaCerca();
