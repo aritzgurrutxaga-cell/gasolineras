@@ -107,6 +107,24 @@ def fmt(valor):
     return f"{valor:.3f}".replace(".", ",")
 
 
+def noticia_es_reciente(fecha_texto, ahora=None):
+    """Admite ISO naive (interpretado como UTC) y fechas con zona horaria.
+    Rechaza noticias antiguas y fechas futuras.
+    """
+    try:
+        fecha = datetime.fromisoformat(str(fecha_texto))
+    except (TypeError, ValueError):
+        return False
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=timezone.utc)
+    if ahora is None:
+        ahora = datetime.now(timezone.utc)
+    elif ahora.tzinfo is None:
+        ahora = ahora.replace(tzinfo=timezone.utc)
+    edad = ahora.astimezone(timezone.utc) - fecha.astimezone(timezone.utc)
+    return timedelta(0) <= edad < timedelta(hours=48)
+
+
 def centimos(delta):
     return f"{abs(delta) * 100:.1f}".replace(".", ",")
 
@@ -315,11 +333,7 @@ def main():
     extras_es, extras_eu, fuentes_extra = [], [], []
     noticias = cargar_json(NOTICIAS, None)
     if isinstance(noticias, dict):
-        try:
-            fecha_n = datetime.fromisoformat(str(noticias.get("fecha", "")))
-            reciente = datetime.now() - fecha_n < timedelta(hours=48)
-        except ValueError:
-            reciente = False
+        reciente = noticia_es_reciente(noticias.get("fecha", ""))
         if reciente:
             extras_es = noticias.get("puntos", {}).get("es", [])[:1]
             extras_eu = noticias.get("puntos", {}).get("eu", [])[:1]
