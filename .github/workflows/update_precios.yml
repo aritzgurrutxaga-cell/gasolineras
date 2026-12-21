@@ -36,7 +36,7 @@ jobs:
           python-version: "3.11"
 
       - name: Instalar dependencias
-        run: pip install requests urllib3
+        run: pip install requests urllib3 xlrd
 
       - name: Actualizar precios
         run: python update_precios.py
