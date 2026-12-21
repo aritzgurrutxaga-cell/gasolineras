@@ -5,18 +5,37 @@ const { chromium } = require("playwright");
   const errors = [];
   const results = [];
   const context = await browser.newContext();
-  await context.route("https://router.project-osrm.org/**", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({
-      code: "Ok",
-      routes: [{
-        distance: 25000,
-        duration: 1800,
-        geometry: { type: "LineString", coordinates: [[-2.073, 43.136], [-1.981, 43.318]] }
-      }]
-    })
-  }));
+  await context.route("https://router.project-osrm.org/**", async route => {
+    const url = new URL(route.request().url());
+    const coordsText = url.pathname.split("/").pop();
+    const coords = coordsText.split(";").map(pair => pair.split(",").map(Number));
+    if (url.pathname.includes("/table/")) {
+      const sources = (url.searchParams.get("sources") || "").split(";");
+      const destinations = (url.searchParams.get("destinations") || "").split(";");
+      const durations = sources.length === 1
+        ? [destinations.map(() => 800)]
+        : sources.map(() => [800]);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "Ok", durations })
+      });
+    }
+    const [origin, destination] = coords;
+    const midpoint = [(origin[0] + destination[0]) / 2, (origin[1] + destination[1]) / 2];
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "Ok",
+        routes: [{
+          distance: 25000,
+          duration: 1500,
+          geometry: { type: "LineString", coordinates: [origin, midpoint, destination] }
+        }]
+      })
+    });
+  });
 
   try {
     const page = await context.newPage();
