@@ -742,11 +742,16 @@ function zoomCercanoEstacionCerca(m) {
       // 900 m (no 1000): con la altura real del mapa y el padding,
       // 1000 m caería a z13; 900 m aterriza en z14 (~1 km de vista).
       maxZoom: 15, paddingTopLeft: [24, 40], paddingBottomRight: [24, 24],
-      animate: !movimientoReducidoCerca(), duration: 0.45
+      animate: !movimientoReducidoCerca(), duration: 0.35
     });
   } catch (e) {}
 }
 function seleccionarEstacionCerca(id, origen) {
+  if (origen === "mapa" && selectedStationId === id && !isStationZoomed) {
+    const m0 = marcadoresCerca.find(x => x.id === id);
+    if (m0) zoomCercanoEstacionCerca(m0);
+    return;
+  }
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasCerca();
   actualizarPastillasCerca();
@@ -764,15 +769,7 @@ function seleccionarEstacionCerca(id, origen) {
   } else if (m && mapaCerca) {
     try { mapaCerca.panTo(m.marker.getLatLng(), { animate: !movimientoReducidoCerca() }); } catch (e) {}
   }
-  if (origen === "mapa") {
-    const card = resultados.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
-    if (card) {
-      const r = card.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) {
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-  }
+  // Sin auto-scroll al seleccionar desde el mapa: la página no se mueve.
 }
 
 let intentandoLeaflet = false;
@@ -917,7 +914,7 @@ function pintarMapaCerca(lista) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaCerca)
       .on("click", () => seleccionarEstacionCerca(id, "mapa"))
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false });
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false, autoPanPaddingTopLeft: [16, 72], maxWidth: 230 });
     return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5 };
   });
 

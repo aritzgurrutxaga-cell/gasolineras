@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gasolina-v27';
+const CACHE_NAME = 'gasolina-v28';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=93',
-  './app.js?v=62',
+  './app.js?v=64',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

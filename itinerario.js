@@ -449,7 +449,7 @@ function asegurarBotonVerRuta() {
     actualizarBotonVerRuta();
     // Se mantiene el resaltado de la estación al volver a la ruta.
     if (mapa && limitesRutaCompleta) {
-      try { mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58], animate: !movimientoReducidoRuta(), duration: 0.45 }); } catch (err) {}
+      try { mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58], animate: !movimientoReducidoRuta(), duration: 0.35 }); } catch (err) {}
     }
     actualizarPastillasMapa();
   });
@@ -469,11 +469,16 @@ function zoomCercanoEstacionRuta(m) {
       // 900 m (no 1000): con la altura real del mapa y el padding,
       // 1000 m caería a z13; 900 m aterriza en z14 (~1 km de vista).
       maxZoom: 15, paddingTopLeft: [24, 40], paddingBottomRight: [24, 24],
-      animate: !movimientoReducidoRuta(), duration: 0.45
+      animate: !movimientoReducidoRuta(), duration: 0.35
     });
   } catch (e) {}
 }
 function seleccionarEstacionRuta(id, origen) {
+  if (origen === "mapa" && selectedStationId === id && !isStationZoomed) {
+    const m0 = marcadoresRuta.find(x => x.id === id);
+    if (m0) zoomCercanoEstacionRuta(m0);
+    return;
+  }
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasRuta();
   actualizarPastillasMapa();
@@ -494,15 +499,7 @@ function seleccionarEstacionRuta(id, origen) {
   } else if (m && mapa) {
     try { mapa.panTo(m.marker.getLatLng(), { animate: !movimientoReducidoRuta() }); } catch (e) {}
   }
-  if (origen === "mapa") {
-    const card = resultadosRuta.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
-    if (card) {
-      const r = card.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) {
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-  }
+  // Sin auto-scroll al seleccionar desde el mapa: la página no se mueve.
 }
 
 function pintarMapa(lista, precioMin, colPrecio) {
@@ -548,7 +545,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
       .on("click", () => seleccionarEstacionRuta(id, "mapa"))
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false });
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false, autoPanPaddingTopLeft: [16, 72], maxWidth: 230 });
     return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
   });
 
