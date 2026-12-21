@@ -218,6 +218,30 @@ FUENTES = [
 ]
 
 
+def exigir_volumen(datos, fichero=FICHERO_JSON, minimo_relativo=0.90):
+    """Evita sustituir el catálogo por una descarga oficial manifiestamente parcial.
+
+    Una caída superior al 10 % respecto al último JSON válido requiere revisión:
+    las altas/bajas normales de estaciones no explican una pérdida tan brusca.
+    """
+    if not os.path.exists(fichero):
+        return
+    try:
+        with open(fichero, encoding="utf-8") as f:
+            anteriores = json.load(f).get("datos", [])
+    except (OSError, ValueError, TypeError) as e:
+        raise ValueError(f"No se puede comprobar el volumen contra el JSON anterior: {e}")
+    total_anterior = len(anteriores)
+    total_nuevo = len(datos)
+    if total_anterior >= 5000 and total_nuevo < total_anterior * minimo_relativo:
+        porcentaje = total_nuevo / total_anterior * 100
+        raise ValueError(
+            f"Descarga sospechosa: {total_nuevo} estaciones frente a "
+            f"{total_anterior} anteriores ({porcentaje:.1f} %). "
+            f"Se exige al menos el {minimo_relativo:.0%}; se conserva el JSON anterior."
+        )
+
+
 def main():
     errores = []
     for fuente, descargar in FUENTES:
@@ -232,6 +256,8 @@ def main():
         # el JSON, nunca publicar precios viejos como \u00e9xito.
         raise SystemExit(
             "Sin datos de hoy en ninguna fuente. " + " | ".join(errores))
+
+    exigir_volumen(datos)
 
     # Solo los campos que usa la web: el JSON pasa de ~13 MB a ~2 MB
     campos = [
