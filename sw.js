@@ -48,7 +48,13 @@ self.addEventListener('fetch', event => {
           if (networkResponse.ok) {
             const copia = networkResponse.clone();
             const clave = esPrecios ? clavePrecios : event.request;
-            caches.open(CACHE_NAME).then(cache => cache.put(clave, copia));
+            // Mantener viva la escritura: sin waitUntil el navegador puede
+            // cerrar el evento antes de terminar de guardar la respuesta.
+            event.waitUntil(
+              caches.open(CACHE_NAME)
+                .then(cache => cache.put(clave, copia))
+                .catch(error => console.warn("No se pudo actualizar la caché:", error))
+            );
           }
           return networkResponse;
         })
