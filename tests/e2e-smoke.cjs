@@ -70,6 +70,32 @@ const { chromium } = require("playwright");
     if (!g95Cards) throw new Error("El filtro G95 no devuelve resultados");
     results.push("Cambio a G95: " + g95Cards + " tarjetas");
 
+    // Vista móvil: evitar desbordamiento horizontal en un viewport habitual.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    if (overflow) throw new Error("La portada desborda horizontalmente en móvil");
+    results.push("Diseño móvil 390x844 sin desbordamiento: OK");
+
+    // Geolocalización concedida: debe abrir resultados sin entrada manual.
+    await context.setGeolocation({ latitude: 43.1383, longitude: -2.0775 });
+    await context.grantPermissions(["geolocation"]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#pantalla-resultados").waitFor({ state: "visible", timeout: 15000 });
+    await page.locator("#resultados .gasolinera-card").first().waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => {
+      const map = document.querySelector("#mapa-cerca");
+      return map && !map.classList.contains("hidden");
+    }, null, { timeout: 15000 });
+    await page.waitForFunction(() => !!window.L && !!document.querySelector("#mapa-cerca .leaflet-container"), null, { timeout: 15000 });
+    results.push("Geolocalización concedida y mapa Leaflet: OK");
+
+    const privacyPage = await context.newPage();
+    const privacyResponse = await privacyPage.goto("http://127.0.0.1:8000/privacidad.html", { waitUntil: "domcontentloaded" });
+    if (!privacyResponse || !privacyResponse.ok() || !(await privacyPage.locator("h2").filter({ hasText: "Privacidad y cookies" }).count())) {
+      throw new Error("La página de privacidad no carga correctamente");
+    }
+    results.push("Página de privacidad: OK");
+
     const routePage = await context.newPage();
     routePage.on("pageerror", error => errors.push("itinerario: " + error.message));
     const routeResponse = await routePage.goto("http://127.0.0.1:8000/itinerario.html", { waitUntil: "domcontentloaded" });
