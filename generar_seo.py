@@ -96,8 +96,9 @@ PIE = """
 def tarjeta(g, destacada=False, diesel_medio=None):
     diesel = precio(g.get("Precio Gasoleo A"))
     g95 = precio(g.get("Precio Gasolina 95 E5"))
-    lat = str(g.get("Latitud", "")).replace(",", ".")
-    lon = str(g.get("Longitud (WGS84)", "")).replace(",", ".")
+    # Coordenadas proceden de una fuente externa y se insertan en un atributo HTML.
+    lat = escape(str(g.get("Latitud", "")).replace(",", "."), quote=True)
+    lon = escape(str(g.get("Longitud (WGS84)", "")).replace(",", "."), quote=True)
     badge = '<span class="badge-barata">La más barata</span>' if destacada else '<span class="badge-hueco"></span>'
     # Ahorro frente a la media, no frente a la más cara: contra el
     # máximo la cifra salía inflada.
