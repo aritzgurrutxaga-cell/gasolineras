@@ -88,11 +88,12 @@ class RecomendacionTests(unittest.TestCase):
         self.assertIn("dirección IP", html)
         self.assertNotIn("no se envía ni se almacena en ningún servidor nuestro", html)
 
-    def test_recomendacion_no_inventa_tendencias_con_historico_corto(self):
+    def test_recomendacion_usa_dos_dias_previos_y_no_muestra_mensaje_insuficiente(self):
         from pathlib import Path
         js = (Path(__file__).resolve().parents[1] / "recomendacion.js").read_text(encoding="utf-8")
-        self.assertIn("if (!r.suficiente)", js)
-        self.assertIn("Histórico insuficiente", js)
+        self.assertIn("suficiente: previos.length >= 2", js)
+        self.assertIn('if (!r.suficiente) { contenedor.innerHTML = "";', js)
+        self.assertNotIn("Histórico insuficiente", js)
         self.assertNotIn("r.deltaPct = -2.0", js)
         self.assertNotIn("r.delta7Pct = -1.2", js)
         self.assertNotIn("factores = [1.012", js)
