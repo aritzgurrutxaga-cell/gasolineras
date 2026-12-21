@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   update:
+    # Este workflow publica directamente en main: nunca ejecutarlo desde ramas de prueba.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
