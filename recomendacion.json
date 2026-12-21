@@ -1,40 +1,38 @@
 {
  "estado": "neutro",
- "fecha": "2026-12-19",
+ "fecha": "2026-12-21",
  "titulo": {
   "es": "Nuestro consejo: Reposta cuando lo necesites",
   "eu": "Gure aholkua: Behar duzunean bete"
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 3,0 céntimos en 4 días (ahora 1,608 €/l).",
-   "La gasolinera más barata de Euskadi tiene el diésel a 1,349 €/l (Plenergy Ubarburu, Donostia-San Sebastián) y la 95 a 1,199 €/l (Ballenoil Torrekua, Eibar y 3 más).",
-   "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
-   "En las noticias: «Precios del petróleo mundial suben, Brent se acerca a US$91 por barril» (IDNFinancials)."
+   "Los precios están bajando: el diésel medio ha caído 3,1 céntimos en 6 días (ahora 1,607 €/l).",
+   "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l (Ona Lowcost, Vitoria-Gasteiz y 9 más) y la 95 a 1,199 €/l (Ballenoil N-634 km. 76, Berriz y 2 más).",
+   "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 3,0 zentimo egin du behera 4 egunetan (orain 1,608 €/l).",
-   "Euskadiko gasolindegi merkeenak diesela 1,349 €/l du (Plenergy Ubarburu, Donostia-San Sebastián) eta 95a 1,199 €/l (Ballenoil Torrekua, Eibar eta beste 3).",
-   "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
-   "Albisteetan: «Precios del petróleo mundial suben, Brent se acerca a US$91 por barril» (IDNFinancials)."
+   "Prezioak jaisten ari dira: batez besteko dieselak 3,1 zentimo egin du behera 6 egunetan (orain 1,607 €/l).",
+   "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du (Ona Lowcost, Vitoria-Gasteiz eta beste 9) eta 95a 1,199 €/l (Ballenoil N-634 km. 76, Berriz eta beste 2).",
+   "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena."
   ]
  },
  "datos": {
   "espana": {
-   "diesel_medio": 1.608,
+   "diesel_medio": 1.607,
    "diesel_minimo": 1.299,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.635,
-   "diesel_n": 11345,
+   "diesel_n": 11339,
    "g95_media": 1.433,
    "g95_minima": 1.138,
    "g95_maxima": 2.02,
-   "g95_mediana": 1.455,
-   "g95_n": 10994
+   "g95_mediana": 1.45,
+   "g95_n": 10988
   },
   "euskadi": {
    "diesel_medio": 1.628,
-   "diesel_minimo": 1.349,
+   "diesel_minimo": 1.399,
    "diesel_maximo": 1.82,
    "diesel_mediana": 1.689,
    "diesel_n": 346,
@@ -42,11 +40,10 @@
    "g95_minima": 1.199,
    "g95_maxima": 1.595,
    "g95_mediana": 1.505,
-   "g95_n": 325
+   "g95_n": 326
   }
  },
  "fuentes": [
-  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPYXNsSzZsZHM3VmVQSWUyZGhYOGF4M1hQQVFWZUp5YjN2QVRtWURCMlZXWG0yeUJ6UEJ0NmRHRjRnRzRPMXU1d1ZWNktDUHZQT3k3ZmxYdHhkR1hJSzNWZGVLT2htV19pWDRyWGFIVWdFTE9wUnJrTkNMZF90dlVqZHFYX29sN2pHVDgwLXVmOTlMYnFJM2x6ZDBkeE1mZkxTVWtjSkdkYnNzNENUcGdsa3QwNmI3Q1k2?oc=5"
+  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus"
  ]
 }
