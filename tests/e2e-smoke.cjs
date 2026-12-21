@@ -55,6 +55,7 @@ const { chromium } = require("playwright");
     routePage.on("pageerror", error => errors.push("itinerario: " + error.message));
     const routeResponse = await routePage.goto("http://127.0.0.1:8000/itinerario.html", { waitUntil: "domcontentloaded" });
     if (!routeResponse || !routeResponse.ok()) throw new Error("La página de itinerario no responde");
+    await routePage.waitForFunction(() => document.querySelector("#fecha-datos-ruta")?.textContent.trim(), null, { timeout: 15000 });
     await routePage.locator("#input-origen").fill("Tolo");
     await routePage.locator("#sugerencias-origen .sugerencia-item").filter({ hasText: "Tolosa" }).first().click();
     await routePage.locator("#input-destino").fill("Donos");
