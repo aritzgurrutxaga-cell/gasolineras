@@ -301,6 +301,9 @@ let mapa = null;
 let capaRuta = null;
 let marcadoresRuta = [];
 let selectedStationId = null;
+let isStationZoomed = false;
+let btnVerRuta = null;
+let limitesRutaCompleta = null;
 let circuloSeleccionRuta = null;
 
 function idEstacion(g) {
@@ -425,6 +428,51 @@ function aplicarSeleccionTarjetasRuta() {
   });
 }
 
+function movimientoReducidoRuta() {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+}
+function actualizarBotonVerRuta() {
+  if (!btnVerRuta) return;
+  btnVerRuta.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>' +
+    (lang === "eu" ? "Ibilbidea ikusi" : "Ver ruta") + "</span>";
+  btnVerRuta.classList.toggle("hidden", !isStationZoomed);
+}
+function asegurarBotonVerRuta() {
+  if (!mapa) return;
+  if (btnVerRuta && btnVerRuta.isConnected) { actualizarBotonVerRuta(); return; }
+  btnVerRuta = document.createElement("button");
+  btnVerRuta.type = "button";
+  btnVerRuta.className = "btn-ver-zona hidden";
+  btnVerRuta.addEventListener("click", e => {
+    e.stopPropagation();
+    isStationZoomed = false;
+    actualizarBotonVerRuta();
+    // Se mantiene el resaltado de la estación al volver a la ruta.
+    if (mapa && limitesRutaCompleta) {
+      try { mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58], animate: !movimientoReducidoRuta(), duration: 0.45 }); } catch (err) {}
+    }
+    actualizarPastillasMapa();
+  });
+  if (typeof L !== "undefined" && L.DomEvent) {
+    L.DomEvent.disableClickPropagation(btnVerRuta);
+    L.DomEvent.disableScrollPropagation(btnVerRuta);
+  }
+  mapa.getContainer().appendChild(btnVerRuta);
+  actualizarBotonVerRuta();
+}
+function zoomCercanoEstacionRuta(m) {
+  if (!m || !mapa) return;
+  isStationZoomed = true;
+  asegurarBotonVerRuta();
+  try {
+    mapa.fitBounds(m.marker.getLatLng().toBounds(900), {
+      // 900 m (no 1000): con la altura real del mapa y el padding,
+      // 1000 m caería a z13; 900 m aterriza en z14 (~1 km de vista).
+      maxZoom: 15, paddingTopLeft: [24, 40], paddingBottomRight: [24, 24],
+      animate: !movimientoReducidoRuta(), duration: 0.45
+    });
+  } catch (e) {}
+}
 function seleccionarEstacionRuta(id, origen) {
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasRuta();
@@ -441,8 +489,10 @@ function seleccionarEstacionRuta(id, origen) {
       }
     }
   }
-  if (m && mapa) {
-    try { mapa.panTo(m.marker.getLatLng(), { animate: true }); } catch (e) {}
+  if (m && mapa && origen === "mapa") {
+    zoomCercanoEstacionRuta(m);
+  } else if (m && mapa) {
+    try { mapa.panTo(m.marker.getLatLng(), { animate: !movimientoReducidoRuta() }); } catch (e) {}
   }
   if (origen === "mapa") {
     const card = resultadosRuta.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
@@ -498,7 +548,7 @@ function pintarMapa(lista, precioMin, colPrecio) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPunto(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaRuta)
       .on("click", () => seleccionarEstacionRuta(id, "mapa"))
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`);
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer"><svg class="icono-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false });
     return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto" };
   });
 
@@ -506,7 +556,9 @@ function pintarMapa(lista, precioMin, colPrecio) {
     radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
     fillOpacity: 0, opacity: 0, interactive: false
   }).addTo(capaRuta);
-  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58] });
+  limitesRutaCompleta = linea.getBounds();
+  asegurarBotonVerRuta();
+  if (!isStationZoomed) mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58] });
   actualizarPastillasMapa();
   setTimeout(() => { mapa.invalidateSize(); actualizarPastillasMapa(); }, 50);
 }
@@ -630,6 +682,7 @@ function pintarEscalonesRuta() {
   cont.querySelectorAll("[data-escalon]").forEach(btn => {
     btn.addEventListener("click", () => {
       margenDesvioMin = Number(btn.dataset.escalon);
+      isStationZoomed = false; actualizarBotonVerRuta();
       pintarResultadosRuta();
     });
   });
@@ -741,6 +794,7 @@ async function pintarResultadosRuta(colapsar, resetMargen) {
 }
 
 async function buscarRuta() {
+  isStationZoomed = false; actualizarBotonVerRuta();
   const muniOrigen = buscarMunicipioValido(inputOrigen.value);
   const muniDestino = buscarMunicipioValido(inputDestino.value);
 
@@ -893,6 +947,7 @@ document.querySelectorAll(".fuel-btn").forEach(btn => {
     tipoCombustible = btn.dataset.fuel;
     document.querySelectorAll(".fuel-btn").forEach(b =>
       b.classList.toggle("active", b.dataset.fuel === tipoCombustible));
+    isStationZoomed = false; actualizarBotonVerRuta();
     if (ultimaRuta) pintarResultadosRuta(false, true); else guardarEstado();
   });
 });

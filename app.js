@@ -108,6 +108,8 @@ let mapaCerca = null;
 let capaCerca = null;
 let marcadoresCerca = [];
 let selectedStationId = null;
+let isStationZoomed = false;
+let btnVerZona = null;
 let circuloSeleccionCerca = null;
 let etiquetasAnillo = [];
 // Minutos y km por carretera ya calculados con OSRM, por referencia y gasolinera
@@ -551,6 +553,7 @@ function pintarAnillos() {
   anillosCerca.querySelectorAll("[data-anillo]").forEach(btn => {
     btn.addEventListener("click", () => {
       radioKm = Number(btn.dataset.anillo);
+      isStationZoomed = false; actualizarBotonVerZona();
       guardarEstado();
       pintarVistaCerca(true);
     });
@@ -698,6 +701,51 @@ function aplicarSeleccionTarjetasCerca() {
   });
 }
 
+function movimientoReducidoCerca() {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+}
+// Botón flotante para volver al anillo completo tras el zoom cercano.
+function actualizarBotonVerZona() {
+  if (!btnVerZona) return;
+  btnVerZona.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>' +
+    (lang === "eu" ? "Eremua ikusi" : "Ver zona") + "</span>";
+  btnVerZona.classList.toggle("hidden", !isStationZoomed);
+}
+function asegurarBotonVerZona() {
+  if (!mapaCerca) return;
+  if (btnVerZona && btnVerZona.isConnected) { actualizarBotonVerZona(); return; }
+  btnVerZona = document.createElement("button");
+  btnVerZona.type = "button";
+  btnVerZona.className = "btn-ver-zona hidden";
+  btnVerZona.addEventListener("click", e => {
+    e.stopPropagation();
+    isStationZoomed = false;
+    actualizarBotonVerZona();
+    // Se mantiene el resaltado de la estación al volver al anillo.
+    encuadrarMapaCerca(true);
+    actualizarPastillasCerca();
+  });
+  if (typeof L !== "undefined" && L.DomEvent) {
+    L.DomEvent.disableClickPropagation(btnVerZona);
+    L.DomEvent.disableScrollPropagation(btnVerZona);
+  }
+  mapaCerca.getContainer().appendChild(btnVerZona);
+  actualizarBotonVerZona();
+}
+// Zoom cercano reutilizable (~1 km) al seleccionar desde el mapa.
+function zoomCercanoEstacionCerca(m) {
+  if (!m || !mapaCerca) return;
+  isStationZoomed = true;
+  asegurarBotonVerZona();
+  try {
+    mapaCerca.fitBounds(m.marker.getLatLng().toBounds(900), {
+      // 900 m (no 1000): con la altura real del mapa y el padding,
+      // 1000 m caería a z13; 900 m aterriza en z14 (~1 km de vista).
+      maxZoom: 15, paddingTopLeft: [24, 40], paddingBottomRight: [24, 24],
+      animate: !movimientoReducidoCerca(), duration: 0.45
+    });
+  } catch (e) {}
+}
 function seleccionarEstacionCerca(id, origen) {
   selectedStationId = (selectedStationId === id) ? null : id;
   aplicarSeleccionTarjetasCerca();
@@ -711,8 +759,10 @@ function seleccionarEstacionCerca(id, origen) {
       window.scrollTo({ top: window.scrollY + rect.top - 8, behavior: "smooth" });
     }
   }
-  if (m && mapaCerca) {
-    try { mapaCerca.panTo(m.marker.getLatLng(), { animate: true }); } catch (e) {}
+  if (m && mapaCerca && origen === "mapa") {
+    zoomCercanoEstacionCerca(m);
+  } else if (m && mapaCerca) {
+    try { mapaCerca.panTo(m.marker.getLatLng(), { animate: !movimientoReducidoCerca() }); } catch (e) {}
   }
   if (origen === "mapa") {
     const card = resultados.querySelector(`[data-station-id="${CSS.escape(selectedStationId)}"]`);
@@ -746,13 +796,13 @@ function limitesAnilloCerca() {
 // Encuadra el anillo activo sin animación. Si el tamaño del contenedor
 // aún no es válido, fitBounds calcularía un zoom NaN y el mapa se
 // quedaría gris para siempre: en ese caso, vista directa centro+zoom.
-function encuadrarMapaCerca() {
+function encuadrarMapaCerca(animar) {
   if (!mapaCerca || latRef == null) return;
   try { mapaCerca.invalidateSize(); } catch (e) {}
   const tam = mapaCerca.getSize();
   if (tam && tam.x > 50 && tam.y > 50) {
     try {
-      mapaCerca.fitBounds(limitesAnilloCerca(), { padding: [16, 16], animate: false });
+      mapaCerca.fitBounds(limitesAnilloCerca(), { padding: [16, 16], animate: !!animar && !movimientoReducidoCerca(), duration: 0.45 });
     } catch (e) { /* cae a la vista directa de abajo */ }
   }
   if (!Number.isFinite(mapaCerca.getZoom())) {
@@ -819,8 +869,10 @@ function pintarMapaCerca(lista) {
     });
     mapaCerca.on("zoomend moveend", actualizarPastillasCerca);
   }
-  // Vista válida antes de pintar capas, también en repintados.
-  encuadrarMapaCerca();
+  asegurarBotonVerZona();
+  // Vista válida antes de pintar capas; si hay zoom cercano a una
+  // estación, el repintado no debe reencuadrar el anillo encima.
+  if (!isStationZoomed) encuadrarMapaCerca();
   if (capaCerca) capaCerca.remove();
   capaCerca = L.layerGroup().addTo(mapaCerca);
   etiquetasAnillo = [];
@@ -865,7 +917,7 @@ function pintarMapaCerca(lista) {
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaCerca)
       .on("click", () => seleccionarEstacionCerca(id, "mapa"))
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`);
+      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false });
     return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5 };
   });
 
@@ -873,11 +925,11 @@ function pintarMapaCerca(lista) {
     radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
     fillOpacity: 0, opacity: 0, interactive: false
   }).addTo(capaCerca);
-  encuadrarMapaCerca();
+  if (!isStationZoomed) encuadrarMapaCerca();
   actualizarPastillasCerca();
   [50, 300, 800].forEach(ms => setTimeout(() => {
     try {
-      if (ms === 300) encuadrarMapaCerca();
+      if (ms === 300 && !isStationZoomed) encuadrarMapaCerca();
       else mapaCerca.invalidateSize();
       actualizarPastillasCerca();
     } catch (e) {}
@@ -973,6 +1025,7 @@ function pintarVistaCerca(reencuadrar) {
 // 3 escalones en el cliente. La media de «frente a la media» es la del
 // conjunto de 20 km, única para los tres anillos.
 async function pintarResultados(opciones) {
+  isStationZoomed = false; actualizarBotonVerZona();
   const resetAnillo = !opciones || opciones.resetAnillo !== false;
   const token = ++tokenMinutos;
   guardarEstado();
