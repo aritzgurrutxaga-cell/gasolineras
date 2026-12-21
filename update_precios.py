@@ -25,6 +25,8 @@ import sys
 import tempfile
 import time
 import socket
+import shutil
+import subprocess
 import ssl
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -102,33 +104,47 @@ def diagnosticar_red(url):
     except Exception as e:
         print(f"  TCP ERROR ({type(e).__name__}): {e}")
 
+def descargar_con_curl(url):
+    """Cliente alternativo: curl usa una pila TLS distinta a Requests."""
+    if not shutil.which("curl"):
+        raise RuntimeError("curl no está instalado")
+    orden = ["curl", "-sS", "--fail", "--location", "--max-time", "60",
+             "-H", "Accept: application/json", "-H", f"User-Agent: {HEADERS['User-Agent']}", url]
+    salida = subprocess.run(orden, capture_output=True, check=True, timeout=65)
+    return json.loads(salida.stdout)
+
+
 def descargar_oficial():
     ultimo_error = None
     for url in URLS_OFICIALES:
-        try:
-            print(f"Descargando de la API oficial ({url.split('/')[2]})...")
-            r = sesion().get(url, timeout=(12, 30), headers=HEADERS)
-            print(f"HTTP {r.status_code}; {len(r.content)} bytes; tipo={r.headers.get('Content-Type')!r}; URL final={r.url}")
-            r.raise_for_status()
-            payload = r.json()
-            datos = payload["ListaEESSPrecio"]
-            if len(datos) < 5000:
-                raise ValueError(f"Solo {len(datos)} registros, sospechoso")
-            # La fecha debe proceder de la fuente. Nunca etiquetar como actuales
-            # datos cuya fecha real no haya sido proporcionada por la API.
-            m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})",
-                          str(payload.get("Fecha", "")))
-            if not m:
-                raise ValueError("API oficial: falta una fecha de datos válida en el payload")
-            d, mes, a, h, mi = (int(x) for x in m.groups())
-            fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
-            exigir_hoy(fecha, "API oficial")
-            print(f"Descarga oficial correcta. Registros: {len(datos)} (datos de {fecha})")
-            return datos, fecha
-        except Exception as e:
-            ultimo_error = e
-            print(f"Error API ({type(e).__name__}): {e}")
-            diagnosticar_red(url)
+        # Alternar clientes: una conexión TLS rechazada por Requests puede
+        # funcionar con curl, que presenta una huella TLS diferente.
+        metodos = [("requests", lambda: sesion().get(
+            url, timeout=(12, 30), headers=HEADERS).json())]
+        if shutil.which("curl"):
+            metodos.append(("curl", lambda: descargar_con_curl(url)))
+        for nombre, obtener in metodos:
+            try:
+                print(f"Descargando API oficial con {nombre} ({url.split('/')[2]})...")
+                inicio = time.monotonic()
+                payload = obtener()
+                datos = payload["ListaEESSPrecio"]
+                print(f"Cliente {nombre}: respuesta JSON en {time.monotonic() - inicio:.2f}s; registros={len(datos)}")
+                if len(datos) < 5000:
+                    raise ValueError(f"Solo {len(datos)} registros, sospechoso")
+                m = re.search(r"(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})",
+                              str(payload.get("Fecha", "")))
+                if not m:
+                    raise ValueError("API oficial: falta una fecha de datos válida en el payload")
+                d, mes, a, h, mi = (int(x) for x in m.groups())
+                fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
+                exigir_hoy(fecha, "API oficial")
+                print(f"Descarga oficial correcta con {nombre}. Registros: {len(datos)} (datos de {fecha})")
+                return datos, fecha
+            except Exception as e:
+                ultimo_error = e
+                print(f"Error API con {nombre} ({type(e).__name__}): {e}")
+                diagnosticar_red(url)
     raise ultimo_error
 
 
