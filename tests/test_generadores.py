@@ -52,6 +52,12 @@ class RecomendacionTests(unittest.TestCase):
     def test_fecha_noticia_invalida_no_es_reciente(self):
         self.assertFalse(generar_recomendacion.noticia_es_reciente("no-es-una-fecha"))
 
+    def test_formato_precio_ausente_no_rompe(self):
+        self.assertEqual(generar_recomendacion.fmt(None), "sin datos")
+
+    def test_formato_precio_valido(self):
+        self.assertEqual(generar_recomendacion.fmt(1.539), "1,539")
+
     def test_estadisticas_calcula_media_minimo_y_mediana(self):
         resultado = generar_recomendacion.estadisticas([
             {"Precio Gasoleo A": "1.500", "Precio Gasolina 95 E5": "1.600"},
