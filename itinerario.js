@@ -446,9 +446,11 @@ function asegurarBotonVerRuta() {
   btnVerRuta.className = "btn-ver-zona hidden";
   btnVerRuta.addEventListener("click", e => {
     e.stopPropagation();
+    selectedStationId = null;
     isStationZoomed = false;
     actualizarBotonVerRuta();
-    // Se mantiene el resaltado de la estación al volver a la ruta.
+    aplicarSeleccionTarjetasRuta();
+    asegurarMicroBarraRuta();
     if (mapa && limitesRutaCompleta) {
       try { mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58], animate: !movimientoReducidoRuta(), duration: 0.35 }); } catch (err) {}
     }
@@ -465,8 +467,8 @@ function asegurarBotonVerRuta() {
 // Micro-barra de selección dentro del mapa (Modo A, sin popup):
 // nombre, precio, km de ruta/desvío y botón explícito Navegar/
 // Nabigatu. Visible mientras haya estación seleccionada; se
-// mantiene al volver con Ver ruta o cambiar de escalón si la
-// estación sigue en el margen, y se oculta al deseleccionar o si
+// mantiene al cambiar de escalón si la estación sigue en el
+// margen, y se oculta al pulsar Ver ruta, al deseleccionar o si
 // sale del filtro. Va sobre la atribución (bottom 26px) para no
 // tapar los créditos Leaflet/OpenStreetMap.
 function actualizarMicroBarraRuta() {

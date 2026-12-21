@@ -720,9 +720,11 @@ function asegurarBotonVerZona() {
   btnVerZona.className = "btn-ver-zona hidden";
   btnVerZona.addEventListener("click", e => {
     e.stopPropagation();
+    selectedStationId = null;
     isStationZoomed = false;
     actualizarBotonVerZona();
-    // Se mantiene el resaltado de la estación al volver al anillo.
+    aplicarSeleccionTarjetasCerca();
+    asegurarMicroBarraCerca();
     encuadrarMapaCerca(true);
     actualizarPastillasCerca();
   });
@@ -737,8 +739,8 @@ function asegurarBotonVerZona() {
 // Micro-barra de selección dentro del mapa (Modo A, sin popup):
 // nombre, precio, distancia/tiempo y botón explícito Navegar/
 // Nabigatu. Visible mientras haya estación seleccionada; se
-// mantiene al volver con Ver zona o cambiar de escalón si la
-// estación sigue en la lista, y se oculta al deseleccionar o si
+// mantiene al cambiar de escalón si la estación sigue en la
+// lista, y se oculta al pulsar Ver zona, al deseleccionar o si
 // sale del filtro. Va sobre la atribución (bottom 26px) para no
 // tapar los créditos Leaflet/OpenStreetMap.
 function actualizarMicroBarraCerca() {
