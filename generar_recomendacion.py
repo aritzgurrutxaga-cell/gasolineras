@@ -13,6 +13,7 @@ noticias. Un noticias.json manual reciente tiene prioridad si existe.
 import json
 import statistics
 import os
+import tempfile
 import re
 import unicodedata
 import urllib.parse
@@ -104,7 +105,27 @@ def cargar_json(ruta, defecto):
 
 
 def fmt(valor):
+    """Formatea un precio o indica que no hay datos."""
+    if valor is None:
+        return "sin datos"
     return f"{valor:.3f}".replace(".", ",")
+
+
+def guardar_json_atomico(ruta, contenido, indent=None):
+    """Sustituye el JSON solo cuando el fichero temporal está completo."""
+    directorio = os.path.dirname(ruta) or "."
+    temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directorio,
+                                         prefix=".tmp-", suffix=".json", delete=False) as f:
+            temporal = f.name
+            json.dump(contenido, f, ensure_ascii=False, indent=indent)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporal, ruta)
+    finally:
+        if temporal and os.path.exists(temporal):
+            os.unlink(temporal)
 
 
 def noticia_es_reciente(fecha_texto, ahora=None):
@@ -223,7 +244,7 @@ def puntos_noticias():
 def main():
     payload = cargar_json(PRECIOS, {})
     datos = payload.get("datos", [])
-    if not datos:
+    if not isinstance(datos, list) or not datos or not all(isinstance(g, dict) for g in datos):
         raise SystemExit("precios_gasolineras.json sin datos; no se genera consejo")
 
     try:
@@ -241,8 +262,7 @@ def main():
     historico = [h for h in historico if isinstance(h, dict) and h.get("fecha") != entrada["fecha"]]
     historico.append(entrada)
     historico.sort(key=lambda h: h["fecha"])
-    with open(HISTORICO, "w", encoding="utf-8") as f:
-        json.dump(historico, f, ensure_ascii=False, indent=1)
+    guardar_json_atomico(HISTORICO, historico, indent=1)
 
     # Tendencia: entrada más cercana a hace 7 días (mínimo 3 días atrás).
     referencia = None
@@ -335,9 +355,16 @@ def main():
     if isinstance(noticias, dict):
         reciente = noticia_es_reciente(noticias.get("fecha", ""))
         if reciente:
-            extras_es = noticias.get("puntos", {}).get("es", [])[:1]
-            extras_eu = noticias.get("puntos", {}).get("eu", [])[:1]
-            fuentes_extra = noticias.get("fuentes", [])
+            puntos = noticias.get("puntos")
+            if isinstance(puntos, dict):
+                es_manual, eu_manual = puntos.get("es", []), puntos.get("eu", [])
+                if isinstance(es_manual, list):
+                    extras_es = [x for x in es_manual if isinstance(x, str) and x.strip()][:1]
+                if isinstance(eu_manual, list):
+                    extras_eu = [x for x in eu_manual if isinstance(x, str) and x.strip()][:1]
+            fuentes_manual = noticias.get("fuentes", [])
+            if isinstance(fuentes_manual, list):
+                fuentes_extra = [x for x in fuentes_manual if isinstance(x, str) and x.strip()]
     if not extras_es:
         extras_es, extras_eu, fuentes_extra = puntos_noticias()
     # El consejo manda: puntos base (3) + solo 1 de noticias.
@@ -347,7 +374,7 @@ def main():
     for extra in extras_eu:
         if extra not in puntos_eu:
             puntos_eu.append(extra)
-    fuentes += fuentes_extra
+    fuentes += fuentes_extra if isinstance(fuentes_extra, list) else []
 
     recomendacion = {
         "estado": estado,
@@ -357,8 +384,7 @@ def main():
         "datos": {"espana": espana, "euskadi": euskadi},
         "fuentes": fuentes,
     }
-    with open(SALIDA, "w", encoding="utf-8") as f:
-        json.dump(recomendacion, f, ensure_ascii=False, indent=1)
+    guardar_json_atomico(SALIDA, recomendacion, indent=1)
     print(f"Consejo {hoy}: {estado} (histórico: {len(historico)} días)")
 
 
