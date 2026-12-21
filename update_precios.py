@@ -7,21 +7,17 @@ Orden de fuentes:
    (geoportalgasolineras.es, Ministerio), fusionado con el JSON
    existente por coordenadas para conservar IDEESS y el formato
    de municipio/dirección/r\u00f3tulo que ya usa la web.
-3. Respaldo abierto de Gasolina hoy (preciosgasolina.es, CC BY 4.0,
-   con datos del Ministerio), fusionado con el JSON existente para
-   conservar horario, c\u00f3digo postal y dem\u00e1s campos que el CSV no trae.
+Solo se usan fuentes del Ministerio; no hay respaldo de terceros.
 
 Frescura obligatoria: solo se acepta una fuente cuya fecha de datos
 sea HOY (Europe/Madrid). Una fuente con datos de ayer o anteriores
 se descarta y se prueba la siguiente; si ninguna trae datos de hoy,
 el script falla (exit != 0) sin tocar el JSON, para que el workflow
 se marque en rojo en vez de publicar precios viejos como \u00e9xito.
-Pas\u00f3 el 20-21/12/2026: la API no respond\u00eda, el respaldo qued\u00f3
+Pas\u00f3 el 20-21/12/2026: la API no respond\u00eda y un respaldo de terceros qued\u00f3
 congelado el 19/12 y el workflow sali\u00f3 verde con datos de dos d\u00edas.
 """
-import csv
 import datetime
-import io
 import json
 import os
 import re
@@ -47,34 +43,9 @@ URLS_OFICIALES = [
     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
 ]
 URL_XLS_GEOPORTAL = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls"
-URL_RESPALDO = "https://preciosgasolina.es/datos/gasolineras-hoy.csv"
 FICHERO_JSON = "precios_gasolineras.json"
 HEADERS = {"User-Agent": "gasolina.eus (actualizacion de precios)"}
 ZONA = ZoneInfo("Europe/Madrid")
-
-# Nombre de provincia en el CSV de respaldo -> nombre que usa el Ministerio
-PROVINCIAS = {
-    "\u00c1lava": "ARABA/\u00c1LAVA",
-    "La Rioja": "RIOJA (LA)",
-    "A Coru\u00f1a": "CORU\u00d1A (A)",
-    "Balears (Illes)": "BALEARS (ILLES)",
-    "Illes Balears": "BALEARS (ILLES)",
-}
-
-CAMPOS_PRECIO = {
-    "gasolina_95_eur_l": "Precio Gasolina 95 E5",
-    "gasolina_98_eur_l": "Precio Gasolina 98 E5",
-    "gasoleo_a_eur_l": "Precio Gasoleo A",
-    "gasoleo_premium_eur_l": "Precio Gasoleo Premium",
-    "glp_eur_l": "Precio Gases licuados del petr\u00f3leo",
-    "gnc_eur_kg": "Precio Gas Natural Comprimido",
-    "gnl_eur_kg": "Precio Gas Natural Licuado",
-    "adblue_eur_l": "Precio Adblue",
-    "gasoleo_b_eur_l": "Precio Gasoleo B",
-    "hvo_eur_l": "Precio Di\u00e9sel Renovable",
-    "gasolina_95_e10_eur_l": "Precio Gasolina 95 E10",
-    "gasolina_98_e10_eur_l": "Precio Gasolina 98 E10",
-}
 
 # Cabecera del XLS del Geoportal -> campo del JSON de la web
 CAMPOS_XLS = {
@@ -253,66 +224,9 @@ def descargar_xls_geoportal():
     return datos, fecha
 
 
-def precio_csv(valor):
-    valor = (valor or "").strip()
-    return valor.replace(".", ",") if valor else ""
-
-
-def descargar_respaldo():
-    print("Probando respaldo abierto de Gasolina hoy (preciosgasolina.es)...")
-    r = requests.get(URL_RESPALDO, timeout=60, headers=HEADERS)
-    r.raise_for_status()
-    texto = r.text
-
-    fecha = None
-    m = re.search(r"Actualizado:\s*(\S+)", texto)
-    if m:
-        try:
-            fecha = datetime.datetime.fromisoformat(m.group(1)).replace(tzinfo=None).isoformat()
-        except ValueError:
-            pass
-    if not fecha:
-        raise ValueError("Respaldo: sin fecha de datos, no se acepta a ciegas")
-    exigir_hoy(fecha, "Respaldo Gasolina hoy")
-
-    # Campos que el CSV no trae (horario, C.P., etc.) se heredan del JSON actual
-    anteriores = {}
-    if os.path.exists(FICHERO_JSON):
-        with open(FICHERO_JSON, encoding="utf-8") as f:
-            for g in json.load(f).get("datos", []):
-                anteriores[str(g.get("IDEESS"))] = g
-
-    lineas = [l for l in texto.splitlines() if not l.startswith("#")]
-    datos = []
-    for fila in csv.DictReader(io.StringIO("\n".join(lineas))):
-        ideess = fila["id_ministerio"].strip()
-        g = dict(anteriores.get(ideess, {}))
-        provincia = fila["provincia"].strip()
-        g.update({
-            "IDEESS": ideess,
-            "R\u00f3tulo": fila["rotulo"].strip(),
-            "Direcci\u00f3n": fila["direccion"].strip(),
-            "Municipio": fila["municipio"].strip(),
-            "Provincia": g.get("Provincia") or PROVINCIAS.get(provincia, provincia.upper()),
-            "Latitud": fila["latitud"].strip().replace(".", ","),
-            "Longitud (WGS84)": fila["longitud"].strip().replace(".", ","),
-        })
-        if not g.get("Horario"):
-            g["Horario"] = "L-D: 24H" if fila["abierta_24h"].strip() == "si" else ""
-        for campo_csv, campo_json in CAMPOS_PRECIO.items():
-            g[campo_json] = precio_csv(fila.get(campo_csv))
-        datos.append(g)
-
-    if len(datos) < 5000:
-        raise ValueError(f"Respaldo con solo {len(datos)} registros, sospechoso")
-    print(f"Respaldo correcto. Registros: {len(datos)} (datos de {fecha})")
-    return datos, fecha
-
-
 FUENTES = [
     ("Ministerio", descargar_oficial),
     ("Ministerio (Geoportal XLS)", descargar_xls_geoportal),
-    ("Gasolina hoy (respaldo)", descargar_respaldo),
 ]
 
 

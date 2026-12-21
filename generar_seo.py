@@ -84,7 +84,7 @@ def cabecera(titulo, descripcion, ruta):
 
 PIE = """
 <footer class="pie">
-<p>Datos del Ministerio para la Transición Ecológica y el Reto Demográfico, vía <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0) cuando la API oficial no responde.</p>
+<p>Datos oficiales del Ministerio para la Transición Ecológica y el Reto Demográfico.</p>
 <a href="/privacidad.html">Privacidad y cookies</a>
 </footer>
 </main>
