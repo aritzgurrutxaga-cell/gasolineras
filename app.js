@@ -913,8 +913,7 @@ function pintarMapaCerca(lista) {
     const id = idEstacion(g);
     const marker = L.marker([g.lat_num, g.lon_num], { icon: iconoPuntoCerca(), zIndexOffset: esMasBarata ? 2000 : 0 })
       .addTo(capaCerca)
-      .on("click", () => seleccionarEstacionCerca(id, "mapa"))
-      .bindPopup(`<b>${escapeHtml(g["Rótulo"] || "")}</b> · ${escapeHtml(g["Municipio"] || "")}<br><span class="con-icono meta-icono">${iconoSvg("fuel", 14)}<span>${precio}</span></span><br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat_num},${g.lon_num}" target="_blank" rel="noopener noreferrer">${iconoSvg("pin", 15)}<span>${escapeHtml(t().navegar)}</span></a>`, { autoPan: false, autoPanPaddingTopLeft: [16, 72], maxWidth: 230 });
+      .on("click", () => seleccionarEstacionCerca(id, "mapa"));
     return { marker, precio, esMasBarata, conPrecio: false, id, rank: idx + 1, firmaIcono: "punto", esMin5: idx >= 3 && id === idMin5 };
   });
 
