@@ -417,7 +417,6 @@ def main():
             "Sin datos de hoy en ninguna fuente. " + " | ".join(errores))
 
     exigir_volumen(datos)
-    datos, cambios = comparar_catalogo_incremental(datos)
 
     # Solo los campos que usa la web: el JSON pasa de ~13 MB a ~2 MB
     campos = [
@@ -426,6 +425,7 @@ def main():
         "Precio Gasolina 98 E5", "Precio Gasoleo Premium",
     ]
     datos = [{c: g.get(c, "") for c in campos} for g in datos]
+    datos, cambios = comparar_catalogo_incremental(datos)
 
     payload = {"fecha_descarga": fecha, "fuente": fuente, "datos": datos}
     # Escritura atómica: el JSON anterior permanece íntegro ante interrupciones.
