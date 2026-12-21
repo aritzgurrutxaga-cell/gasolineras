@@ -114,6 +114,35 @@ def descargar_con_curl(url):
     return json.loads(salida.stdout)
 
 
+def descargar_por_proxy():
+    """Consulta la API oficial a través del Worker autenticado de Cloudflare."""
+    proxy = os.environ.get("GASOLINERAS_PROXY_URL", "").strip()
+    token = os.environ.get("GASOLINERAS_PROXY_TOKEN", "").strip()
+    if not proxy or not token:
+        raise RuntimeError("Proxy Cloudflare no configurado; se omite")
+    print("Consultando API oficial mediante proxy Cloudflare...")
+    r = requests.get(proxy, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+        **HEADERS,
+    }, timeout=(12, 45))
+    print(f"Proxy HTTP {r.status_code}; {len(r.content)} bytes")
+    r.raise_for_status()
+    payload = r.json()
+    datos = payload["ListaEESSPrecio"]
+    if len(datos) < 5000:
+        raise ValueError(f"Proxy devolvió solo {len(datos)} estaciones")
+    m = re.search(r"(\\d{2})/(\\d{2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})",
+                  str(payload.get("Fecha", "")))
+    if not m:
+        raise ValueError("Proxy: falta una fecha de datos válida")
+    d, mes, a, h, mi = (int(x) for x in m.groups())
+    fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
+    exigir_hoy(fecha, "API oficial vía Cloudflare")
+    print(f"Proxy correcto: {len(datos)} estaciones; datos de {fecha}")
+    return datos, fecha
+
+
 def descargar_oficial():
     ultimo_error = None
     for url in URLS_OFICIALES:
@@ -291,6 +320,7 @@ def descargar_xls_geoportal():
     return datos, fecha
 
 FUENTES = [
+    ("Ministerio vía Cloudflare", descargar_por_proxy),
     ("Ministerio", descargar_oficial),
     ("Ministerio (Geoportal XLS)", descargar_xls_geoportal),
 ]
