@@ -1,49 +1,52 @@
 {
- "estado": "neutro",
+ "estado": "espera",
  "fecha": "2026-12-21",
  "titulo": {
-  "es": "Nuestro consejo: Reposta cuando lo necesites",
-  "eu": "Gure aholkua: Behar duzunean bete"
+  "es": "Nuestro consejo: Espera unos días",
+  "eu": "Gure aholkua: Itxaron egun batzuk"
  },
  "puntos": {
   "es": [
-   "Los precios están bajando: el diésel medio ha caído 3,1 céntimos en 6 días (ahora 1,607 €/l).",
-   "La gasolinera más barata de Euskadi tiene el diésel a 1,399 €/l (Ona Lowcost, Vitoria-Gasteiz y 9 más) y la 95 a 1,199 €/l (Ballenoil N-634 km. 76, Berriz y 2 más).",
-   "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata."
+   "Los precios están bajando: el diésel medio ha caído 4,1 céntimos en 6 días (ahora 1,597 €/l).",
+   "La gasolinera más barata de Euskadi tiene el diésel a 1,379 €/l (Ballenoil Campo de los Palacios, Vitoria-Gasteiz y 1 más) y la 95 a 1,219 €/l (Petroprix Goitondo-Bekoa, Mallabia).",
+   "Si no vas justo, espera unos días: todo apunta a que seguirá bajando un poco.",
+   "En las noticias: «El Gobierno extiende a enero la rebaja de 20 céntimos al diésel y reduce a 15 céntimos el descuento para la gasolina» (El Economista)."
   ],
   "eu": [
-   "Prezioak jaisten ari dira: batez besteko dieselak 3,1 zentimo egin du behera 6 egunetan (orain 1,607 €/l).",
-   "Euskadiko gasolindegi merkeenak diesela 1,399 €/l du (Ona Lowcost, Vitoria-Gasteiz eta beste 9) eta 95a 1,199 €/l (Ballenoil N-634 km. 76, Berriz eta beste 2).",
-   "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena."
+   "Prezioak jaisten ari dira: batez besteko dieselak 4,1 zentimo egin du behera 6 egunetan (orain 1,597 €/l).",
+   "Euskadiko gasolindegi merkeenak diesela 1,379 €/l du (Ballenoil Campo de los Palacios, Vitoria-Gasteiz eta beste 1) eta 95a 1,219 €/l (Petroprix Goitondo-Bekoa, Mallabia).",
+   "Estu ez bazabiltza, itxaron egun batzuk: badirudi pixka bat jaisten jarraituko duela.",
+   "Albisteetan: «El Gobierno extiende a enero la rebaja de 20 céntimos al diésel y reduce a 15 céntimos el descuento para la gasolina» (El Economista)."
   ]
  },
  "datos": {
   "espana": {
-   "diesel_medio": 1.607,
+   "diesel_medio": 1.597,
    "diesel_minimo": 1.299,
-   "diesel_maximo": 2.1,
-   "diesel_mediana": 1.635,
-   "diesel_n": 11339,
-   "g95_media": 1.433,
+   "diesel_maximo": 2.099,
+   "diesel_mediana": 1.619,
+   "diesel_n": 8895,
+   "g95_media": 1.422,
    "g95_minima": 1.138,
-   "g95_maxima": 2.02,
-   "g95_mediana": 1.45,
-   "g95_n": 10988
+   "g95_maxima": 1.99,
+   "g95_mediana": 1.439,
+   "g95_n": 8564
   },
   "euskadi": {
-   "diesel_medio": 1.628,
-   "diesel_minimo": 1.399,
+   "diesel_medio": 1.575,
+   "diesel_minimo": 1.379,
    "diesel_maximo": 1.82,
-   "diesel_mediana": 1.689,
-   "diesel_n": 346,
-   "g95_media": 1.447,
-   "g95_minima": 1.199,
+   "diesel_mediana": 1.569,
+   "diesel_n": 148,
+   "g95_media": 1.387,
+   "g95_minima": 1.219,
    "g95_maxima": 1.595,
-   "g95_mediana": 1.505,
-   "g95_n": 326
+   "g95_mediana": 1.356,
+   "g95_n": 132
   }
  },
  "fuentes": [
-  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus"
+  "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
+  "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPNTJuY2ItOTJ2VzBVeTFwTGRxZU01Q0o1d1pRX29sWnBEbzA4aWh6NjBKTFdISTNrT3NIRXFvUF9yQ3NXLWxsU2p6V3kzNWVIcE9pXzRsV2EtaXlFcTNKQ0huVnBqRS1sRTVvMElQeU0xaDMxWnlLeGJXUExVZlZZemxpV3MzdDFVN3J1aEU4SFktdVlnaFQyQWl5RDFBWTJFaTNfN3BORzVkQUg3SzdheU1yaUR4clpjZkhLMFd4YWdSTUZMdXdJODMzdW40aFpXT3BkcWJkY1JYazhOMG9kWjNkLTlMU05fenczNk5NbHpDMDhD?oc=5"
  ]
 }
