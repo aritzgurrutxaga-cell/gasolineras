@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gasolina-v35';
+const CACHE_NAME = 'gasolina-v36';
 const ASSETS = [
   './',
   './index.html',
@@ -34,17 +34,28 @@ self.addEventListener('fetch', event => {
   // dejar el mapa sin tiles.
   if (url.origin !== self.location.origin) return;
   const esPagina = event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  const esPrecios = url.pathname.includes('precios_gasolineras.json');
+  const esPrecios = url.pathname.endsWith('/precios_gasolineras.json');
+  // app.js añade un parámetro aleatorio para evitar caché HTTP. No debemos
+  // guardar cada URL única: el JSON pesa varios MB y acabaría duplicándose
+  // en Cache Storage en cada visita. Usar una única clave sin query string.
+  const clavePrecios = new Request(url.origin + url.pathname);
 
   // Red primero para páginas y precios: siempre la versión nueva, caché solo sin conexión
   if (esPagina || esPrecios) {
     event.respondWith(
       fetch(event.request)
         .then(networkResponse => {
-          if (networkResponse.ok) { const copia = networkResponse.clone(); caches.open(CACHE_NAME).then(cache => cache.put(event.request, copia)); }
+          if (networkResponse.ok) {
+            const copia = networkResponse.clone();
+            const clave = esPrecios ? clavePrecios : event.request;
+            caches.open(CACHE_NAME).then(cache => cache.put(clave, copia));
+          }
           return networkResponse;
         })
-        .catch(() => caches.match(event.request).then(r => r || (esPagina ? caches.match('./index.html') : undefined)))
+        .catch(() => {
+          const clave = esPrecios ? clavePrecios : event.request;
+          return caches.match(clave).then(r => r || (esPagina ? caches.match('./index.html') : undefined));
+        })
     );
     return;
   }
