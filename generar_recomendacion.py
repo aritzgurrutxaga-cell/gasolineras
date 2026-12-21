@@ -208,11 +208,10 @@ def main():
     if not datos:
         raise SystemExit("precios_gasolineras.json sin datos; no se genera consejo")
 
-    hoy = date.today()
     try:
         hoy = datetime.fromisoformat(str(payload.get("fecha_descarga", ""))).date()
-    except ValueError:
-        pass
+    except (TypeError, ValueError):
+        raise SystemExit("fecha_descarga ausente o inválida; no se actualiza el histórico")
     espana = estadisticas(datos)
     euskadi = estadisticas([g for g in datos if g.get("Provincia") in PROVINCIAS_EUSKADI])
 
@@ -221,7 +220,7 @@ def main():
     if not isinstance(historico, list):
         historico = []
     entrada = {"fecha": hoy.isoformat(), "espana": espana, "euskadi": euskadi}
-    historico = [h for h in historico if h.get("fecha") != entrada["fecha"]]
+    historico = [h for h in historico if isinstance(h, dict) and h.get("fecha") != entrada["fecha"]]
     historico.append(entrada)
     historico.sort(key=lambda h: h["fecha"])
     with open(HISTORICO, "w", encoding="utf-8") as f:
