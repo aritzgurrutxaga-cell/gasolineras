@@ -30,7 +30,7 @@ URLS_OFICIALES = [
     "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/",
     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
 ]
-URL_XLS_GEOPORTAL = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls"
+URL_XLS_GEOPORTAL = "https://geoportalgasolineras.es/geoportal/resources/files/preciosEESS_es.xls"
 FICHERO_JSON = "precios_gasolineras.json"
 HEADERS = {"User-Agent": "gasolina.eus (actualizacion de precios)"}
 ZONA = ZoneInfo("Europe/Madrid")
