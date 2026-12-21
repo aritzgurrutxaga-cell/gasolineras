@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from zoneinfo import ZoneInfo
 
 import requests
@@ -241,8 +242,20 @@ def main():
     datos = [{c: g.get(c, "") for c in campos} for g in datos]
 
     payload = {"fecha_descarga": fecha, "fuente": fuente, "datos": datos}
-    with open(FICHERO_JSON, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False)
+    # Escritura atómica: el JSON anterior permanece íntegro ante interrupciones.
+    temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=".",
+                                         prefix=".precios-", suffix=".tmp",
+                                         delete=False) as f:
+            temporal = f.name
+            json.dump(payload, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporal, FICHERO_JSON)
+    finally:
+        if temporal and os.path.exists(temporal):
+            os.unlink(temporal)
     print(f"{FICHERO_JSON} actualizado correctamente desde {fuente}.")
 
 
