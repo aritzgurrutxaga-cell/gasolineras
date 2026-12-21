@@ -30,7 +30,12 @@ URLS_OFICIALES = [
     "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/",
     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
 ]
-URL_XLS_GEOPORTAL = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls"
+URLS_XLS_GEOPORTAL = [
+    # Ruta nueva publicada en el catálogo oficial de datos abiertos del MITECO.
+    "https://geoportalgasolineras.es/geoportal/resources/files/preciosEESS_es.xls",
+    # Compatibilidad con la ruta histórica.
+    "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls",
+]
 FICHERO_JSON = "precios_gasolineras.json"
 HEADERS = {"User-Agent": "gasolina.eus (actualizacion de precios)"}
 ZONA = ZoneInfo("Europe/Madrid")
@@ -132,23 +137,46 @@ def descargar_xls_geoportal():
             [sys.executable, "-m", "pip", "install", "--quiet", "xlrd"])
         import xlrd
 
-    # El fichero se regenera cada hora en punto y durante la
-    # regeneraci\u00f3n puede venir solo con las cabeceras (visto el
-    # 21/12/2026 a las 10:00: 7 KB, 0 estaciones). Reintentar.
     import time
     hoja = None
-    for intento in range(1, 6):
-        r = requests.get(URL_XLS_GEOPORTAL, timeout=90, headers=HEADERS)
-        r.raise_for_status()
-        libro = xlrd.open_workbook(file_contents=r.content)
-        print(f"XLS descargado: {len(r.content)} bytes; hojas: " + ", ".join(f"{s.name} ({s.nrows}x{s.ncols})" for s in libro.sheets()))
-        hoja = libro.sheet_by_index(0)
-        if hoja.nrows > 5000:
+    ultima_url = None
+    ultimo_error = None
+
+    # Probar primero la ruta nueva publicada por MITECO y después la histórica.
+    # En cada ruta se reintenta porque el XLS puede estar regenerándose.
+    for url in URLS_XLS_GEOPORTAL:
+        ultima_url = url
+        print(f"Descargando XLS desde {url}...")
+        for intento in range(1, 4):
+            try:
+                r = requests.get(url, timeout=90, headers=HEADERS)
+                r.raise_for_status()
+                libro = xlrd.open_workbook(file_contents=r.content)
+                resumen = ", ".join(
+                    f"{s.name} ({s.nrows}x{s.ncols})" for s in libro.sheets()
+                )
+                print(f"XLS descargado: {len(r.content)} bytes; hojas: {resumen}")
+                candidata = libro.sheet_by_index(0)
+                if candidata.nrows > 5000:
+                    hoja = candidata
+                    break
+                ultimo_error = ValueError(
+                    f"XLS incompleto: {candidata.nrows} filas en {url}"
+                )
+                print(f"{ultimo_error}; intento {intento}/3")
+            except Exception as e:
+                ultimo_error = e
+                print(f"Error descargando XLS ({url}): {e}")
+            if intento < 3:
+                time.sleep(30)
+        if hoja is not None:
             break
-        print(f"XLS Geoportal incompleto ({hoja.nrows} filas), "
-              f"intento {intento}/5...")
-        if intento < 5:
-            time.sleep(30)
+
+    if hoja is None:
+        raise ValueError(
+            f"Ninguna ruta XLS oficial devolvió un catálogo completo. "
+            f"Último error: {ultimo_error}"
+        )
 
     # Fila 0: "Fecha:" | "21/12/2026 09:00"; fila 3: cabeceras.
     fecha = None
@@ -160,7 +188,7 @@ def descargar_xls_geoportal():
                 d, mes, a, h, mi = (int(x) for x in m.groups())
                 fecha = datetime.datetime(a, mes, d, h, mi).isoformat()
     if not fecha:
-        raise ValueError("XLS Geoportal: no se encontr\u00f3 la fecha del fichero")
+        raise ValueError("XLS Geoportal: no se encontró la fecha del fichero")
     exigir_hoy(fecha, "XLS Geoportal")
 
     cabeceras = [str(hoja.cell_value(3, c)).strip() for c in range(hoja.ncols)]
@@ -178,8 +206,6 @@ def descargar_xls_geoportal():
         if not lat or not lon:
             continue
         candidatas = anteriores.get(_clave_coords(lat, lon), [])
-        # Si hay varias en el mismo punto (sentidos opuestos), la m\u00e1s
-        # cercana en coordenadas exactas.
         anterior = None
         if candidatas:
             la, lo = _num(lat), _num(lon)
@@ -193,8 +219,8 @@ def descargar_xls_geoportal():
         if not anterior:
             g.update({
                 "IDEESS": f"xls-{lat}-{lon}",
-                "R\u00f3tulo": celda(fila, "R\u00f3tulo").title(),
-                "Direcci\u00f3n": celda(fila, "Direcci\u00f3n").title(),
+                "Rótulo": celda(fila, "Rótulo").title(),
+                "Dirección": celda(fila, "Dirección").title(),
                 "Municipio": celda(fila, "Municipio").title(),
                 "Provincia": celda(fila, "Provincia"),
             })
@@ -212,7 +238,6 @@ def descargar_xls_geoportal():
     print(f"XLS Geoportal correcto. Registros: {len(datos)} "
           f"({casadas} casadas con el JSON anterior, datos de {fecha})")
     return datos, fecha
-
 
 FUENTES = [
     ("Ministerio", descargar_oficial),
