@@ -33,7 +33,7 @@ class VolumenTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as carpeta:
             ruta = os.path.join(carpeta, "precios.json")
             with open(ruta, "w", encoding="utf-8") as f:
-                json.dump({"datos": [{}] * 10000}, f)
+                json.dump({"datos": [{}] * 11559}, f)
             with self.assertRaisesRegex(ValueError, "Descarga sospechosa"):
                 update_precios.exigir_volumen([{}] * 9112, fichero=ruta)
 
