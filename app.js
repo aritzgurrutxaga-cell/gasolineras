@@ -1,7 +1,7 @@
 const TRAD = {
   eu: {
     subtitulo: "Gasolindegirik merkeenak zure inguruan",
-    placeholder_ubicacion: "Non zaude?", btn_buscar_cerca: "Inguruan bilatu", divisor_viaje: "Bidaiara zoaz?", anadir_destino: "+ Helmuga gehitu (bidean)", mas_ruta: "+ Helmuga gehitu", cerca_de_ti: "Inguruan",
+    placeholder_ubicacion: "Non zaude?", btn_buscar_cerca: "Inguruan bilatu", divisor_viaje: "Bidaiara zoaz?", anadir_destino: "+ Helmuga gehitu", mas_ruta: "+ Helmuga gehitu", cerca_de_ti: "Inguruan",
     btn_inicio: "Erakutsi gasolindegiak",
     btn_inicio_sub: "Gomendagarria da kokapena onartzea bilatzeko",
     localizando: "⏳ Kokapena bilatzen...",
@@ -35,7 +35,7 @@ const TRAD = {
   },
   es: {
     subtitulo: "Las gasolineras más baratas cerca de ti",
-    placeholder_ubicacion: "¿Dónde estás?", btn_buscar_cerca: "Buscar cerca de mí", divisor_viaje: "¿Sales de viaje?", anadir_destino: "+ Añadir destino (en ruta)", mas_ruta: "+ Añadir destino", cerca_de_ti: "Cerca de ti",
+    placeholder_ubicacion: "¿Dónde estás?", btn_buscar_cerca: "Buscar cerca de mí", divisor_viaje: "¿Sales de viaje?", anadir_destino: "+ Añadir destino", mas_ruta: "+ Añadir destino", cerca_de_ti: "Cerca de ti",
     btn_inicio: "Mostrar gasolineras",
     btn_inicio_sub: "Es recomendable permitir la ubicación para buscar",
     localizando: "⏳ Localizando...",
