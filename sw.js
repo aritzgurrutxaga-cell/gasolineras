@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gasolina-v38';
+const CACHE_NAME = 'gasolina-v39';
 const ASSETS = [
   './',
   './index.html',
