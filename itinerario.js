@@ -674,7 +674,8 @@ function pintarMapa(lista, precioMin, colPrecio) {
     radius: 8, color: "#1f2937", weight: 2.5, fillColor: "#ffffff",
     fillOpacity: 0, opacity: 0, interactive: false
   }).addTo(capaRuta);
-  limitesRutaCompleta = linea.getBounds();
+  limitesRutaCompleta = L.latLngBounds([]);
+  rutas.forEach(ruta => ruta.puntos.forEach(p => limitesRutaCompleta.extend([p.lat, p.lon])));
   asegurarBotonVerRuta();
   if (!isStationZoomed) mapa.fitBounds(limitesRutaCompleta, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 58] });
   actualizarPastillasMapa();
