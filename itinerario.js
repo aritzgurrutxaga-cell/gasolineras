@@ -229,10 +229,47 @@ function obtenerCoordenadasMunicipio(municipio) {
   };
 }
 
+function convertirRutaOSRM(ruta) {
+  const coords = ruta.geometry.coordinates;
+  const puntos = [];
+  let acumulado = 0;
+  for (let i = 0; i < coords.length; i++) {
+    const [lon, lat] = coords[i];
+    if (i > 0) {
+      const [lonAnt, latAnt] = coords[i - 1];
+      acumulado += calcularDistancia(latAnt, lonAnt, lat, lon);
+    }
+    puntos.push({ lat, lon, km: acumulado });
+  }
+  return { puntos, distanciaKm: ruta.distance / 1000, duracionSeg: ruta.duration };
+}
+
+function rutaClaramenteDistinta(candidata, principal) {
+  const coords = candidata.geometry.coordinates;
+  if (!coords || coords.length < 10) return false;
+  const paso = Math.max(1, Math.floor(coords.length / 60));
+  let muestras = 0, separadas = 0, maxima = 0;
+  for (let i = 0; i < coords.length; i += paso) {
+    const [lon, lat] = coords[i];
+    let minima = Infinity;
+    for (let j = 0; j < principal.puntos.length - 1; j += 2) {
+      const d = distanciaASegmento(lat, lon, principal.puntos[j], principal.puntos[j + 1]).distancia;
+      if (d < minima) minima = d;
+      if (minima < 0.4) break;
+    }
+    muestras++;
+    if (minima > 2.5) separadas++;
+    if (minima > maxima) maxima = minima;
+  }
+  // Evita mostrar variantes cosméticas: el trazado debe separarse varios km
+  // durante una parte apreciable del viaje, no solo en una salida o enlace.
+  return muestras >= 8 && separadas >= Math.max(8, Math.ceil(muestras * 0.18)) && maxima >= 5;
+}
+
 async function obtenerRuta(origen, destino) {
   const url = "https://router.project-osrm.org/route/v1/driving/"
     + origen.lon + "," + origen.lat + ";" + destino.lon + "," + destino.lat
-    + "?overview=full&geometries=geojson";
+    + "?overview=full&geometries=geojson&alternatives=2";
   // Evitar que una petición a OSRM deje la interfaz cargando indefinidamente.
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
@@ -250,19 +287,13 @@ async function obtenerRuta(origen, destino) {
     clearTimeout(timeout);
   }
   if (!payload.routes || !payload.routes.length) throw new Error("Sin ruta");
-  const ruta = payload.routes[0];
-  const coords = ruta.geometry.coordinates; // [lon, lat]
-  const puntos = [];
-  let acumulado = 0;
-  for (let i = 0; i < coords.length; i++) {
-    const [lon, lat] = coords[i];
-    if (i > 0) {
-      const [lonAnt, latAnt] = coords[i - 1];
-      acumulado += calcularDistancia(latAnt, lonAnt, lat, lon);
-    }
-    puntos.push({ lat, lon, km: acumulado });
-  }
-  return { puntos, distanciaKm: ruta.distance / 1000, duracionSeg: ruta.duration };
+  const rutasOSRM = payload.routes;
+  const principal = convertirRutaOSRM(rutasOSRM[0]);
+  const alternativas = rutasOSRM.slice(1)
+    .filter(r => rutaClaramenteDistinta(r, principal))
+    .slice(0, 2)
+    .map(convertirRutaOSRM);
+  return { ...principal, rutas: [principal, ...alternativas], indiceRuta: 0 };
 }
 
 function gasolinerasEnRuta() {
@@ -550,6 +581,38 @@ function seleccionarEstacionRuta(id, origen) {
   // Sin auto-scroll al seleccionar desde el mapa: la página no se mueve.
 }
 
+function seleccionarRutaAlternativa(indice) {
+  if (!ultimaRuta || !ultimaRuta.rutas || !ultimaRuta.rutas[indice] || indice === ultimaRuta.indiceRuta) return;
+  const rutas = ultimaRuta.rutas;
+  const datosRuta = rutas[indice];
+  ultimaRuta.puntos = datosRuta.puntos;
+  ultimaRuta.distanciaKm = datosRuta.distanciaKm;
+  ultimaRuta.duracionSeg = datosRuta.duracionSeg;
+  ultimaRuta.indiceRuta = indice;
+  selectedStationId = null;
+  tarjetaPromovidaRuta = false;
+  isStationZoomed = false;
+  pintarResultadosRuta();
+}
+
+function pintarSelectorRutas() {
+  const cont = $("selector-rutas-alternativas");
+  if (!cont || !ultimaRuta) return;
+  const rutas = ultimaRuta.rutas || [ultimaRuta];
+  cont.classList.toggle("hidden", rutas.length < 2);
+  if (rutas.length < 2) { cont.innerHTML = ""; return; }
+  cont.innerHTML = rutas.map((ruta, idx) => {
+    const activa = idx === (ultimaRuta.indiceRuta || 0);
+    const nombre = idx === 0 ? (lang === "eu" ? "Nagusia" : "Principal") : (lang === "eu" ? "Alternatiba " : "Alternativa ") + idx;
+    const deltaKm = Math.round(ruta.distanciaKm - rutas[0].distanciaKm);
+    const deltaMin = Math.round((ruta.duracionSeg - rutas[0].duracionSeg) / 60);
+    const detalle = idx === 0 ? Math.round(ruta.distanciaKm) + " km · " + formatoDuracion(ruta.duracionSeg)
+      : (deltaKm >= 0 ? "+" : "") + deltaKm + " km · " + (deltaMin >= 0 ? "+" : "") + deltaMin + " min";
+    return '<button type="button" class="ruta-opcion' + (activa ? ' activa' : '') + '" data-ruta="' + idx + '" aria-pressed="' + activa + '"><span class="ruta-opcion-color ' + (idx === (ultimaRuta.indiceRuta || 0) ? 'seleccionada' : 'alternativa') + '"></span><span class="ruta-opcion-texto"><strong>' + nombre + '</strong><small>' + detalle + '</small></span></button>';
+  }).join("");
+  cont.querySelectorAll("[data-ruta]").forEach(btn => btn.addEventListener("click", () => seleccionarRutaAlternativa(Number(btn.dataset.ruta))));
+}
+
 function pintarMapa(lista, precioMin, colPrecio) {
   const contenedor = $("mapa-ruta");
   if (typeof L === "undefined") { contenedor.classList.add("hidden"); return; }
@@ -566,13 +629,20 @@ function pintarMapa(lista, precioMin, colPrecio) {
   if (capaRuta) capaRuta.remove();
   capaRuta = L.layerGroup().addTo(mapa);
 
+  const rutas = ultimaRuta.rutas || [ultimaRuta];
+  let linea = null;
+  rutas.forEach((ruta, idx) => {
+    const activa = idx === (ultimaRuta.indiceRuta || 0);
+    const puntosRuta = ruta.puntos.map(p => [p.lat, p.lon]);
+    const trazo = L.polyline(puntosRuta, {
+      color: activa ? "#ef4444" : "#2563eb",
+      weight: activa ? 5 : 4, opacity: activa ? 0.9 : 0.72,
+      dashArray: activa ? null : "8 7", lineJoin: "round"
+    }).addTo(capaRuta);
+    if (activa) linea = trazo;
+  });
   const puntos = ultimaRuta.puntos;
-  const linea = L.polyline(puntos.map(p => [p.lat, p.lon]), {
-    color: "#ef4444", weight: 5, opacity: 0.85, lineJoin: "round"
-  }).addTo(capaRuta);
-  L.polyline(puntos.map(p => [p.lat, p.lon]), {
-    color: "#ffffff", weight: 9, opacity: 0.35, lineJoin: "round"
-  }).addTo(capaRuta).bringToBack();
+  pintarSelectorRutas();
 
   const inicio = puntos[0], fin = puntos[puntos.length - 1];
   // Inicio/destino con el mismo punto oscuro discreto: el destino en
