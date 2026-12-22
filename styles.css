@@ -1108,7 +1108,7 @@ body {
 .btn-gps{flex:0 0 auto;width:42px;height:42px;border-radius:11px;border:0;background:#f1f5f9;color:#dc2626;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .divisor-viaje{display:flex;align-items:center;gap:10px;color:#64748b;font-size:.88rem;margin:1rem 0 .7rem}
 .divisor-viaje::before,.divisor-viaje::after{content:"";flex:1;height:1px;background:#e2e8f0}
-.btn-secundario-ruta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#dc2626;font-weight:700;text-decoration:none}
+.btn-secundario-ruta{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;min-height:50px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#dc2626;font-size:.95rem;font-weight:800;text-decoration:none}
 .barra-partida{display:flex;gap:8px;align-items:stretch;margin-bottom:.55rem}
 .barra-partida .barra-resumen{flex:1;min-width:0;margin-bottom:0}
 .barra-chevron{flex:0 0 auto;color:#64748b}
