@@ -1552,3 +1552,14 @@ body {
 .pagina-itinerario .meta-desvio-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .pagina-itinerario .meta-desvio-valor { color: #1e293b; font-weight: 600; }
 .pagina-itinerario .meta-desvio-resto { color: #334155; font-weight: 500; }
+
+/* Selector de rutas: solo aparece cuando OSRM devuelve alternativas claramente distintas. */
+.selector-rutas-alternativas{display:flex;gap:8px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}
+.selector-rutas-alternativas.hidden{display:none!important}
+.ruta-opcion{display:flex;align-items:center;gap:9px;flex:0 0 auto;min-width:0;padding:9px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#334155;text-align:left;cursor:pointer}
+.ruta-opcion.activa{border-color:#ef4444;background:#fff7f7}
+.ruta-opcion-color{width:9px;height:9px;border-radius:50%;background:#ef4444;flex:0 0 auto}
+.ruta-opcion-color.alternativa{background:#2563eb}
+.ruta-opcion-texto{display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.ruta-opcion-texto strong{font-size:.82rem;font-weight:750}
+.ruta-opcion-texto small{font-size:.7rem;color:#64748b;font-variant-numeric:tabular-nums}
