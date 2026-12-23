@@ -1,4 +1,4 @@
-name: Diagnóstico Ministerio (solo lectura)
+name: Diagnostico Ministerio
 
 on:
   push:
@@ -19,30 +19,33 @@ concurrency:
 jobs:
   diagnostico:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
-      - name: Descargar código
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Instalar dependencias
-        run: python -m pip install requests xlrd
+        run: python -m pip install --upgrade requests xlrd
 
-      - name: Probar endpoints oficiales
+      - name: Preparar evidencias
+        run: mkdir -p evidencias
+
+      - name: Ejecutar diagnóstico (solo lectura)
         env:
           GASOLINERAS_PROXY_URL: ${{ secrets.GASOLINERAS_PROXY_URL }}
           GASOLINERAS_PROXY_TOKEN: ${{ secrets.GASOLINERAS_PROXY_TOKEN }}
-        run: python diagnostico_ministerio.py
+        run: python3 diagnostico_ministerio.py precios_gasolineras.json
 
-      - name: Guardar informe como artefacto
+      - name: Guardar informe y evidencias
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: diagnostico-ministerio-${{ github.run_id }}
-          path: informe.json
+          path: |
+            informe.json
+            evidencias/
           if-no-files-found: warn
           retention-days: 14
