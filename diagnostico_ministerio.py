@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Diagnóstico de solo lectura de los endpoints oficiales del Ministerio.
 
+Ejecución aislada de comprobación; nunca escribe en el catálogo.
+
 No modifica precios_gasolineras.json ni publica datos. Genera informe.json.
 """
 import datetime as dt
