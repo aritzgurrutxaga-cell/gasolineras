@@ -367,18 +367,34 @@ def comparar_catalogo_incremental(datos_nuevos, fichero=FICHERO_JSON):
     with open(fichero, encoding="utf-8") as f:
         anteriores = json.load(f).get("datos", [])
 
-    def indexar(registros, origen):
+    def indexar(registros, origen, tolerar_duplicados=False):
         indice = {}
+        duplicados = 0
         for registro in registros:
             ideess = str(registro.get("IDEESS", "")).strip()
             if not ideess:
                 raise ValueError(f"{origen}: estación sin IDEESS; se cancela la comparación")
             if ideess in indice:
-                raise ValueError(f"{origen}: IDEESS duplicado {ideess}; se cancela la comparación")
-            indice[ideess] = registro
+                if not tolerar_duplicados:
+                    raise ValueError(f"{origen}: IDEESS duplicado {ideess}; se cancela la comparación")
+                duplicados += 1
+                # El catálogo anterior ya contiene duplicados históricos. Para
+                # comparar, conservamos la fila más completa de cada IDEESS.
+                # El catálogo nuevo íntegro y validado será el que se publique.
+                anterior = indice[ideess]
+                calidad_nueva = sum(v not in (None, "") for v in registro.values())
+                calidad_anterior = sum(v not in (None, "") for v in anterior.values())
+                if calidad_nueva > calidad_anterior:
+                    indice[ideess] = registro
+            else:
+                indice[ideess] = registro
+        if duplicados:
+            print(f"{origen}: {duplicados} filas duplicadas históricas agrupadas por IDEESS.")
         return indice
 
-    previos = indexar(anteriores, "Catálogo anterior")
+    # Solo se toleran duplicados en el catálogo viejo: es precisamente el
+    # defecto que impedía aprovisionar. El snapshot nuevo debe ser único.
+    previos = indexar(anteriores, "Catálogo anterior", tolerar_duplicados=True)
     actuales = indexar(datos_nuevos, "Catálogo nuevo")
 
     nuevas = sum(i not in previos for i in actuales)
