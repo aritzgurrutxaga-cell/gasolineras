@@ -200,12 +200,12 @@
    "diesel_minimo": 1.305,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.629,
-   "diesel_n": 11328,
+   "diesel_n": 11319,
    "g95_media": 1.436,
    "g95_minima": 1.135,
    "g95_maxima": 2.02,
    "g95_mediana": 1.459,
-   "g95_n": 10982
+   "g95_n": 10973
   },
   "euskadi": {
    "diesel_medio": 1.626,
