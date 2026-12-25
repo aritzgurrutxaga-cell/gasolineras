@@ -10,13 +10,13 @@
    "Los precios están bajando: el diésel medio ha caído 0,9 céntimos en 7 días (ahora 1,602 €/l).",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,379 €/l (GM OIL, Vitoria-Gasteiz) y la 95 a 1,219 €/l (ALCAMPO, Durango y 1 más).",
    "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
-   "En las noticias: «Panamá recibirá la Navidad con una rebaja en el precio de las gasolinas y el diésel» (Infobae)."
+   "En las noticias: «Gasolina y diésel en 2027: rebaja fiscal en enero, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ],
   "eu": [
    "Prezioak jaisten ari dira: batez besteko dieselak 0,9 zentimo egin du behera 7 egunetan (orain 1,602 €/l).",
    "Euskadiko gasolindegi merkeenak diesela 1,379 €/l du (GM OIL, Vitoria-Gasteiz) eta 95a 1,219 €/l (ALCAMPO, Durango eta beste 1).",
    "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
-   "Albisteetan: «Panamá recibirá la Navidad con una rebaja en el precio de las gasolinas y el diésel» (Infobae)."
+   "Albisteetan: «Gasolina y diésel en 2027: rebaja fiscal en enero, previsión del petróleo y el impuesto europeo aplazado» (globaloilshock.com)."
   ]
  },
  "datos": {
@@ -25,12 +25,12 @@
    "diesel_minimo": 1.305,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.629,
-   "diesel_n": 11336,
+   "diesel_n": 11328,
    "g95_media": 1.436,
    "g95_minima": 1.135,
    "g95_maxima": 2.02,
    "g95_mediana": 1.459,
-   "g95_n": 10988
+   "g95_n": 10982
   },
   "euskadi": {
    "diesel_medio": 1.626,
@@ -38,7 +38,7 @@
    "diesel_maximo": 1.779,
    "diesel_mediana": 1.679,
    "diesel_n": 346,
-   "g95_media": 1.45,
+   "g95_media": 1.451,
    "g95_minima": 1.219,
    "g95_maxima": 1.595,
    "g95_mediana": 1.509,
@@ -47,6 +47,6 @@
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMixAFBVV95cUxPOW02VnJzUjEtUEs3TGJKSXZhRnNiSGJaZloyaUllanlQWmRFOHpuYmY4NUg4SkkwSGRnVUVFdDVsOGlRMm1FSTZRUFZGT0J0ODR4MmtmN2hnV2RrY2FvMFdHMjVCQ2pvdnBXR3pjWHRMOGNQejctYklKNzNIamlTNUZxc0JFN2pBVmxsYWUyZUFXWHUtVmVTWFluTmNZUXU1Z3JpQUJVekpiTlpyN1JRUjlUdGNqQVMtLXhnLWc4MTNhWjI40gHfAUFVX3lxTE5jYmhvbWlmckFQZGJpeHBSNXphQnQyS0pSTURGQXlYMXN5Mkp0S2RwUkwwa01KR3NBQ3RiUGU1cUlZNVlwZHUxNEpJM1JISWlyOTZnZHBocnZ4V0E3MFdRODNkZXI0UDVqcE81Vk44UzhoTEU3TWJXcWViNHZKQkZ5ckV4c0NXRGFfVHJ4N0lTdjJmM0p5MHpRdmlEa1JiN1Zmd1gtc18yeTREQy15cDVhbDNZNlZxYThzZ0pCOUIzRjJodE9HalRzMl9OMzd6ZTYyTmRzcEhfZl82QWliT28?oc=5"
+  "https://news.google.com/rss/articles/CBMiakFVX3lxTFB6Z3ZsT09QWUtub2hHY1V6NGNpVWk0eTdwRHJYUTJEenpOVTBLQWVneXJ6bzNJa0MtTi1lSVl2OGs3Sk1fNGtBdEEtMUYxVGFaS0pfcWZ0ekY2S3hfM3ZSUFhRUlRELWo5LXc?oc=5"
  ]
 }
