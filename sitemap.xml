@@ -249,7 +249,6 @@
 <url><loc>https://www.gasolina.eus/precios/almeria/seron.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/almeria/sorbas.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/almeria/tabernas.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/almeria/taberno.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/almeria/tahal.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/almeria/turre.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/almeria/tijola.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -704,6 +703,7 @@
 <url><loc>https://www.gasolina.eus/precios/burgos/melgar-de-fernamental.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/merindad-de-montija.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/merindad-de-rio-ubierna.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/burgos/merindad-de-sotoscueva.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/milagros.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/miranda-de-ebro.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/oquillas.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -726,6 +726,7 @@
 <url><loc>https://www.gasolina.eus/precios/burgos/valle-de-losa.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/valle-de-mena.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/valle-de-tobalina.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/burgos/valle-de-valdebezana.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/valle-de-valdelucio.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/villadiego.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/burgos/villagonzalo-pedernales.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -1021,7 +1022,6 @@
 <url><loc>https://www.gasolina.eus/precios/caceres/montanchez.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/caceres/moraleja.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/caceres/navalmoral-de-la-mata.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/caceres/nunomoral.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/caceres/palomero.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/caceres/pasaron-de-la-vera.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/caceres/peraleda-de-la-mata.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -1476,6 +1476,7 @@
 <url><loc>https://www.gasolina.eus/precios/huesca/alcolea-de-cinca.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/huesca/alcubierre.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/huesca/almudevar.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/huesca/alquezar.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/huesca/ayerbe.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/huesca/ainsa-sobrarbe.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/huesca/ballobar.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -1811,7 +1812,6 @@
 <url><loc>https://www.gasolina.eus/precios/lleida/almenar.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/lleida/alpicat.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/lleida/anglesola.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/lleida/arbeca.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/lleida/artesa-de-lleida.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/lleida/artesa-de-segre.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/lleida/aspa.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -2262,7 +2262,6 @@
 <url><loc>https://www.gasolina.eus/precios/ourense/carballino-o.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/ourense/cartelle.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/ourense/castrelo-de-mino.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/ourense/castro-caldelas.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/ourense/celanova.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/ourense/coles.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/ourense/cualedro.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -2408,7 +2407,6 @@
 <url><loc>https://www.gasolina.eus/precios/salamanca/fuentes-de-onoro.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/guijuelo.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/ledesma.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/salamanca/linares-de-riofrio.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/lumbrales.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/machacon.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/macotera.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -2557,6 +2555,7 @@
 <url><loc>https://www.gasolina.eus/precios/sevilla/castilleja-de-la-cuesta.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/sevilla/castillo-de-las-guardas-el.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/sevilla/cazalla-de-la-sierra.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/sevilla/canada-rosal.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/sevilla/constantina.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/sevilla/coria-del-rio.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/sevilla/coronil-el.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -2757,7 +2756,6 @@
 <url><loc>https://www.gasolina.eus/precios/teruel/sarrion.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/teruel.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/utrillas.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/teruel/valdealgorfa.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/valderrobres.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/villafranca-del-campo.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/villarquemado.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -2998,7 +2996,6 @@
 <url><loc>https://www.gasolina.eus/precios/valencia/sagunto-sagunt.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/san-antonio-de-benageber.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/sedavi.html</loc><lastmod>2026-12-29</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/valencia/serra.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/siete-aguas.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/silla.html</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/simat-de-la-valldigna.html</loc><lastmod>2026-12-29</lastmod></url>

@@ -304,24 +304,24 @@
  {
   "fecha": "2026-12-29",
   "espana": {
-   "diesel_medio": 1.6,
+   "diesel_medio": 1.599,
    "diesel_minimo": 1.279,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.629,
-   "diesel_n": 11259,
-   "g95_media": 1.441,
+   "diesel_n": 11253,
+   "g95_media": 1.44,
    "g95_minima": 1.135,
    "g95_maxima": 2.02,
    "g95_mediana": 1.459,
-   "g95_n": 10918
+   "g95_n": 10913
   },
   "euskadi": {
-   "diesel_medio": 1.625,
+   "diesel_medio": 1.624,
    "diesel_minimo": 1.379,
    "diesel_maximo": 1.789,
    "diesel_mediana": 1.679,
    "diesel_n": 343,
-   "g95_media": 1.457,
+   "g95_media": 1.456,
    "g95_minima": 1.219,
    "g95_maxima": 1.619,
    "g95_mediana": 1.509,
