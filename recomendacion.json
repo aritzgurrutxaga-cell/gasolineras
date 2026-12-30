@@ -1,22 +1,22 @@
 {
  "estado": "neutro",
- "fecha": "2026-12-29",
+ "fecha": "2026-12-30",
  "titulo": {
   "es": "Nuestro consejo: Reposta cuando lo necesites",
   "eu": "Gure aholkua: Behar duzunean bete"
  },
  "puntos": {
   "es": [
-   "Los precios están estables: el diésel medio lleva 8 días en torno a 1,599 €/l.",
+   "Los precios están estables: el diésel medio lleva 7 días en torno a 1,599 €/l.",
    "La gasolinera más barata de Euskadi tiene el diésel a 1,379 €/l (GM OIL, Vitoria-Gasteiz) y la 95 a 1,219 €/l (ALCAMPO, Durango y 1 más).",
    "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
-   "En las noticias: «Petróleo Brent: se dispara por los ataques en Ormuz y ya acumula cerca del 50% en el año» (MONCLOA.COM)."
+   "En las noticias: «Gasóleo 20 céntimos más barato y gasolina con 15 céntimos de rebaja: qué cambia al repostar en enero» (Iberoeconomía)."
   ],
   "eu": [
-   "Prezioak egonkor daude: batez besteko diesela 8 egun daramatza 1,599 €/l inguruan.",
+   "Prezioak egonkor daude: batez besteko diesela 7 egun daramatza 1,599 €/l inguruan.",
    "Euskadiko gasolindegi merkeenak diesela 1,379 €/l du (GM OIL, Vitoria-Gasteiz) eta 95a 1,219 €/l (ALCAMPO, Durango eta beste 1).",
    "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
-   "Albisteetan: «Petróleo Brent: se dispara por los ataques en Ormuz y ya acumula cerca del 50% en el año» (MONCLOA.COM)."
+   "Albisteetan: «Gasóleo 20 céntimos más barato y gasolina con 15 céntimos de rebaja: qué cambia al repostar en enero» (Iberoeconomía)."
   ]
  },
  "datos": {
@@ -25,12 +25,12 @@
    "diesel_minimo": 1.279,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.629,
-   "diesel_n": 11253,
-   "g95_media": 1.44,
+   "diesel_n": 11251,
+   "g95_media": 1.441,
    "g95_minima": 1.135,
    "g95_maxima": 2.02,
    "g95_mediana": 1.459,
-   "g95_n": 10913
+   "g95_n": 10911
   },
   "euskadi": {
    "diesel_medio": 1.624,
@@ -41,12 +41,12 @@
    "g95_media": 1.456,
    "g95_minima": 1.219,
    "g95_maxima": 1.619,
-   "g95_mediana": 1.509,
+   "g95_mediana": 1.514,
    "g95_n": 324
   }
  },
  "fuentes": [
   "Precios oficiales del Ministerio vía precios_gasolineras.json de gasolina.eus",
-  "https://news.google.com/rss/articles/CBMihgFBVV95cUxQcTdwc2JxcEI5UFlBN1lMaGFUbUZXWUVvTkhtU21xcUFzNmFibm1fLUh2Sk1pRlRDNVVjTUhiaGFtaDZCT3l3SGt5dV81RkVFcVl3WDg2MGhuTFR6NkVYNk0zNzBaOEtVcW42VHpwWkRXSzNzMEhOMlA0azJZQV9QODVhR2p5QQ?oc=5"
+  "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNNmFHdXltZEVwTHBiV1FlYWJWUXIza0t4b2YzeWtOdERwbGZDal96dzVMUkM4Y1U1bFZqOVlCT291YWI5NVYzdjZKb2lwbkcwYTRPeDBQWDVJNnRzc2xPQ2FqV2ZFWVRuRDVLb1FiMEpSUjNFRjVXN21lTEtKNlF0aFhpTmpkVmtyMFN4aXJqVEVPMnNYdDl1OHpWWDcwNmVHZEctc2NoeXJFWUlxT1VaTTVmTWkxcnNzcERWR2xOSXNMa1lybElYQk8zSnhRN0dQTnd6aA?oc=5"
  ]
 }
