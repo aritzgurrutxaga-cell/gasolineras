@@ -7,42 +7,42 @@
  },
  "puntos": {
   "es": [
-   "Los precios están estables: el diésel medio lleva 7 días en torno a 1,599 €/l.",
-   "La gasolinera más barata de Euskadi tiene el diésel a 1,379 €/l (GM OIL, Vitoria-Gasteiz) y la 95 a 1,219 €/l (ALCAMPO, Durango y 1 más).",
+   "Los precios están estables: el diésel medio lleva 7 días en torno a 1,598 €/l.",
+   "La gasolinera más barata de Euskadi tiene el diésel a 1,389 €/l (BALLENOIL, Vitoria-Gasteiz y 2 más) y la 95 a 1,219 €/l (ALCAMPO, Durango y 1 más).",
    "Sin una tendencia clara, reposta cuando lo necesites y elige la gasolinera más barata.",
    "En las noticias: «Gasolina y diésel en enero de 2027: cuánto costará llenar el depósito tras la revisión de los descuentos» (Demócrata)."
   ],
   "eu": [
-   "Prezioak egonkor daude: batez besteko diesela 7 egun daramatza 1,599 €/l inguruan.",
-   "Euskadiko gasolindegi merkeenak diesela 1,379 €/l du (GM OIL, Vitoria-Gasteiz) eta 95a 1,219 €/l (ALCAMPO, Durango eta beste 1).",
+   "Prezioak egonkor daude: batez besteko diesela 7 egun daramatza 1,598 €/l inguruan.",
+   "Euskadiko gasolindegi merkeenak diesela 1,389 €/l du (BALLENOIL, Vitoria-Gasteiz eta beste 2) eta 95a 1,219 €/l (ALCAMPO, Durango eta beste 1).",
    "Joera argirik gabe, bete behar duzunean eta aukeratu gasolindegi merkeena.",
    "Albisteetan: «Gasolina y diésel en enero de 2027: cuánto costará llenar el depósito tras la revisión de los descuentos» (Demócrata)."
   ]
  },
  "datos": {
   "espana": {
-   "diesel_medio": 1.599,
-   "diesel_minimo": 1.279,
+   "diesel_medio": 1.598,
+   "diesel_minimo": 1.269,
    "diesel_maximo": 2.1,
    "diesel_mediana": 1.629,
-   "diesel_n": 11251,
+   "diesel_n": 11220,
    "g95_media": 1.441,
-   "g95_minima": 1.135,
+   "g95_minima": 1.127,
    "g95_maxima": 2.02,
    "g95_mediana": 1.459,
-   "g95_n": 10911
+   "g95_n": 10881
   },
   "euskadi": {
-   "diesel_medio": 1.624,
-   "diesel_minimo": 1.379,
+   "diesel_medio": 1.623,
+   "diesel_minimo": 1.389,
    "diesel_maximo": 1.789,
    "diesel_mediana": 1.679,
-   "diesel_n": 343,
+   "diesel_n": 337,
    "g95_media": 1.456,
    "g95_minima": 1.219,
    "g95_maxima": 1.619,
-   "g95_mediana": 1.514,
-   "g95_n": 324
+   "g95_mediana": 1.519,
+   "g95_n": 318
   }
  },
  "fuentes": [
