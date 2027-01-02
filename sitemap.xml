@@ -314,6 +314,7 @@
 <url><loc>https://www.gasolina.eus/precios/asturias/penamellera-baja.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/asturias/pilona.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/asturias/pravia.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/asturias/proaza.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/asturias/ribadedeva.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/asturias/ribadesella.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/asturias/ribera-de-arriba.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -768,6 +769,7 @@
 <url><loc>https://www.gasolina.eus/precios/cantabria/reocin.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cantabria/ribamontan-al-mar.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cantabria/rionansa.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/cantabria/riotuerto.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cantabria/ruente.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cantabria/ruiloba.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cantabria/san-felices-de-buelna.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -960,7 +962,6 @@
 <url><loc>https://www.gasolina.eus/precios/cuenca/tragacete.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cuenca/tebar.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cuenca/valeras-las.html</loc><lastmod>2027-01-02</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/cuenca/villalba-del-rey.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cuenca/villamayor-de-santiago.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cuenca/villanueva-de-la-jara.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/cuenca/villar-de-domingo-garcia.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -1166,7 +1167,6 @@
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/legazpi.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/legorreta.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/lezo.html</loc><lastmod>2027-01-02</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/gipuzkoa/mutriku.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/oiartzun.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/olaberria.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/gipuzkoa/ordizia.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -1396,6 +1396,8 @@
 <url><loc>https://www.gasolina.eus/precios/guadalajara/molina-de-aragon.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/guadalajara/mondejar.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/guadalajara/pastrana.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/guadalajara/pioz.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/guadalajara/pozo-de-guadalajara.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/guadalajara/sacedon.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/guadalajara/sauca.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/guadalajara/siguenza.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -2397,6 +2399,7 @@
 <url><loc>https://www.gasolina.eus/precios/salamanca/guijuelo.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/ledesma.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/lumbrales.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/salamanca/machacon.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/macotera.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/martin-de-yeltes.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/salamanca/masueco.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -2624,7 +2627,6 @@
 <url><loc>https://www.gasolina.eus/precios/soria/golmayo.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/soria/matalebreras.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/soria/medinaceli.html</loc><lastmod>2027-01-02</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/soria/rabanos-los.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/soria/san-esteban-de-gormaz.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/soria/san-leonardo-de-yague.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/soria/san-pedro-manrique.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -2715,6 +2717,7 @@
 <url><loc>https://www.gasolina.eus/precios/teruel/aliaga.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/andorra.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/banon.html</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://www.gasolina.eus/precios/teruel/calaceite.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/calamocha.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/calanda.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/caminreal.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -2733,7 +2736,6 @@
 <url><loc>https://www.gasolina.eus/precios/teruel/mora-de-rubielos.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/mosqueruela.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/muniesa.html</loc><lastmod>2027-01-02</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/teruel/orihuela-del-tremedal.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/perales-del-alfambra.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/penarroya-de-tastavins.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/teruel/portellada-la.html</loc><lastmod>2027-01-02</lastmod></url>
@@ -2968,7 +2970,6 @@
 <url><loc>https://www.gasolina.eus/precios/valencia/pobla-llarga-la.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/pobla-de-farnals-la.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/pobla-de-vallbona-la.html</loc><lastmod>2027-01-02</lastmod></url>
-<url><loc>https://www.gasolina.eus/precios/valencia/pobla-del-duc-la.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/polinya-de-xuquer.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/puig.html</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://www.gasolina.eus/precios/valencia/pucol.html</loc><lastmod>2027-01-02</lastmod></url>
